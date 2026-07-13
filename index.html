@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Adaptive Athlete</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#12151A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Adaptive Athlete">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -206,14 +213,14 @@ function defaultState(){
 
 async function loadState(){
   try{
-    const res = await window.storage.get('aa-state', false);
-    if(res && res.value){ STATE = JSON.parse(res.value); return; }
-  }catch(e){ /* no existing key */ }
+    const raw = localStorage.getItem('aa-state');
+    if(raw){ STATE = JSON.parse(raw); return; }
+  }catch(e){ /* no existing key, or storage unavailable */ }
   STATE = defaultState();
   await saveState();
 }
 async function saveState(){
-  try{ await window.storage.set('aa-state', JSON.stringify(STATE), false); }
+  try{ localStorage.setItem('aa-state', JSON.stringify(STATE)); }
   catch(e){ console.error('Storage error', e); }
 }
 
@@ -891,6 +898,51 @@ function renderReviewCard(review){
 
 /* ---- History ---- */
 function renderHistory(root){
+  const backupCard = el(`
+    <div class="card">
+      <h2>Backup & Transfer</h2>
+      <div class="footnote" style="margin-bottom:10px;">Your data lives only on this device's browser. Export a backup before switching phones, or periodically for safekeeping.</div>
+      <div class="row">
+        <button id="export-btn" class="secondary">Export data</button>
+        <button id="import-btn" class="secondary">Import data</button>
+        <input type="file" id="import-file" accept="application/json" style="display:none;">
+      </div>
+    </div>
+  `);
+  backupCard.querySelector('#export-btn').onclick = ()=>{
+    const blob = new Blob([JSON.stringify(STATE, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `adaptive-athlete-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+  const fileInput = backupCard.querySelector('#import-file');
+  backupCard.querySelector('#import-btn').onclick = ()=> fileInput.click();
+  fileInput.onchange = ()=>{
+    const file = fileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e)=>{
+      try{
+        const parsed = JSON.parse(e.target.result);
+        if(!parsed.profile || !parsed.trainingMax || !parsed.dayTemplates){
+          alert('This file doesn\'t look like a valid Adaptive Athlete backup.');
+          return;
+        }
+        if(confirm('This will replace all current data on this device with the imported backup. Continue?')){
+          STATE = parsed;
+          await saveState();
+          render();
+        }
+      }catch(err){
+        alert('Could not read that file — make sure it\'s an unmodified Adaptive Athlete export.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  root.appendChild(backupCard);
+
   if(STATE.reviews.length){
     const revCard = el(`<div class="card"><h2>Rotation Reviews</h2></div>`);
     root.appendChild(revCard);
