@@ -114,6 +114,21 @@
 
   .empty{ color:var(--muted); font-size:13.5px; text-align:center; padding:24px 0; }
   .footnote{ color:var(--muted); font-size:11.5px; margin-top:6px; line-height:1.5;}
+
+  .dash-stats{ display:flex; gap:20px; flex-wrap:wrap; }
+  .dash-stat{ flex:1; min-width:120px; }
+  .dash-num{ font-family:'IBM Plex Mono',monospace; font-size:34px; font-weight:600; color:var(--power); line-height:1; }
+  .dash-of{ font-size:16px; color:var(--muted); font-weight:500; }
+  .dash-label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-top:6px; }
+  .dash-quote{ margin-top:16px; padding-top:14px; border-top:1px solid var(--border); font-family:'Oswald',sans-serif; font-size:15px; font-style:italic; letter-spacing:normal; text-transform:none; color:var(--text); }
+
+  .hero-quote{ font-family:'Oswald',sans-serif; font-size:19px; font-style:italic; text-align:center; color:var(--text); text-transform:none; letter-spacing:normal; line-height:1.45; padding:4px 6px 8px; }
+  .ring-row{ display:flex; justify-content:center; gap:26px; flex-wrap:wrap; margin:14px 0 6px; }
+  .ring-col{ display:flex; flex-direction:column; align-items:center; }
+  .ring-wrap{ position:relative; width:104px; height:104px; }
+  .ring-value{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:600; color:var(--text); }
+  .ring-label{ text-align:center; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:9px; }
+  .begin-btn{ width:100%; padding:17px; font-size:15px; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -192,10 +207,72 @@ const OLY_SCHEMES = [
 const SORENESS_OPTIONS = ['Shoulder','Lower Back','Knee','Hip','Elbow/Wrist'];
 const TIME_OPTIONS = [15,30,45,60,90];
 
+const QUOTES = [
+  'Consistency beats intensity, every single time.',
+  'Recovery is training too — respect the signal.',
+  'The best rep is the one you actually do today.',
+  'Adaptation happens in the rest, not just the rep.',
+  'Showing up at the minimum effective dose is still showing up.',
+  'Fatigue lies sometimes. The data usually doesn\'t.',
+  'Small inputs, repeated, become an engine.',
+  'Zone 2 today buys you speed later.',
+  'Strength is a lagging indicator of consistency.',
+  'Your training max is a floor, not a ceiling.',
+  'Sleep is the first supplement, and it\'s free.',
+  'The plan adapts so you don\'t have to skip.',
+  'Progress is boring until, suddenly, it isn\'t.',
+  'One honest session beats three heroic ones.',
+  'Trust the process. Verify it with the data.'
+];
+
+function dayOfYear(d){
+  const start = new Date(d.getFullYear(),0,0);
+  return Math.floor((d - start) / 86400000);
+}
+function todaysQuote(){ return QUOTES[dayOfYear(new Date()) % QUOTES.length]; }
+
+function computeWeekStats(){
+  const now = new Date();
+  const dow = now.getDay(); // 0=Sun..6=Sat
+  const diffToMonday = (dow===0 ? -6 : 1-dow);
+  const monday = new Date(now); monday.setDate(now.getDate()+diffToMonday); monday.setHours(0,0,0,0);
+  const weekSessions = STATE.sessions.filter(s => new Date(s.date) >= monday);
+  const daysTrained = new Set(weekSessions.map(s => new Date(s.date).toDateString())).size;
+
+  const sleepVals = weekSessions.map(s => s.input && s.input.sleepScore).filter(v => v!=='' && v!==null && v!==undefined).map(Number);
+  const avgSleep = sleepVals.length ? Math.round(sleepVals.reduce((a,b)=>a+b,0)/sleepVals.length) : null;
+
+  const hrvEntries = weekSessions.map(s => s.input && s.input.hrv).filter(v => v);
+  const hrvGood = hrvEntries.filter(v => v==='normal' || v==='high').length;
+  const hrvTrendPct = hrvEntries.length ? Math.round((hrvGood/hrvEntries.length)*100) : null;
+
+  const rhrEntries = weekSessions.filter(s => s.input && typeof s.input.rhrElevated === 'boolean');
+  const rhrGood = rhrEntries.filter(s => s.input.rhrElevated === false).length;
+  const rhrTrendPct = rhrEntries.length ? Math.round((rhrGood/rhrEntries.length)*100) : null;
+
+  return { daysTrained, avgSleep, hrvTrendPct, rhrTrendPct };
+}
+
+function ringSVG(pct, colorVar, size){
+  size = size || 104;
+  const radius = size/2 - 8;
+  const circumference = 2*Math.PI*radius;
+  const safePct = pct===null ? 0 : Math.max(0, Math.min(100, pct));
+  const dash = (safePct/100) * circumference;
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${radius}" fill="none" stroke="var(--border)" stroke-width="8"/>
+      ${pct===null ? '' : `<circle cx="${size/2}" cy="${size/2}" r="${radius}" fill="none" stroke="${colorVar}" stroke-width="8"
+        stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${(circumference-dash).toFixed(2)}"
+        stroke-linecap="round" transform="rotate(-90 ${size/2} ${size/2})"/>`}
+    </svg>`;
+}
+
+
 /* ============================= STATE ============================= */
 
 let STATE = null;
-let ACTIVE_TAB = 'today';
+let ACTIVE_TAB = 'home';
 let TODAY_INPUT = null;      // form values captured before generating
 let TODAY_WORKOUT = null;    // generated workout object
 let LOG_DRAFT = null;        // in-progress logging form state
@@ -521,7 +598,7 @@ function render(){
       <div id="tabContent"></div>
     </div>
   `));
-  const tabs = [['today','Today'],['profile','Profile'],['exercises','Exercise Bank'],['maxes','Training Maxes'],['templates','Day Templates'],['history','History & Reviews']];
+  const tabs = [['home','Home'],['today','Today'],['profile','Profile'],['exercises','Exercise Bank'],['maxes','Training Maxes'],['templates','Day Templates'],['history','History & Reviews']];
   const tabBar = document.getElementById('tabs');
   tabs.forEach(([key,label])=>{
     const t = el(`<div class="tab ${ACTIVE_TAB===key?'active':''}">${label}</div>`);
@@ -529,7 +606,8 @@ function render(){
     tabBar.appendChild(t);
   });
   const content = document.getElementById('tabContent');
-  if(ACTIVE_TAB==='today') renderToday(content);
+  if(ACTIVE_TAB==='home') renderHome(content);
+  else if(ACTIVE_TAB==='today') renderToday(content);
   else if(ACTIVE_TAB==='profile') renderProfile(content);
   else if(ACTIVE_TAB==='exercises') renderExercises(content);
   else if(ACTIVE_TAB==='maxes') renderMaxes(content);
@@ -656,6 +734,34 @@ function renderTemplates(root){
 }
 
 /* ---- Today: input, generated workout, logging ---- */
+function renderHome(root){
+  const {daysTrained, avgSleep, hrvTrendPct, rhrTrendPct} = computeWeekStats();
+  const card = el(`
+    <div class="card" style="background:linear-gradient(160deg, var(--surface2), var(--surface));">
+      <div class="hero-quote">"${todaysQuote()}"</div>
+      <div class="ring-row">
+        <div class="ring-col">
+          <div class="ring-wrap">${ringSVG(avgSleep, 'var(--strength)')}<div class="ring-value">${avgSleep===null?'–':avgSleep+'%'}</div></div>
+          <div class="ring-label">Sleep trend</div>
+        </div>
+        <div class="ring-col">
+          <div class="ring-wrap">${ringSVG(hrvTrendPct, 'var(--good)')}<div class="ring-value">${hrvTrendPct===null?'–':hrvTrendPct+'%'}</div></div>
+          <div class="ring-label">HRV trend</div>
+        </div>
+        <div class="ring-col">
+          <div class="ring-wrap">${ringSVG(rhrTrendPct, 'var(--power)')}<div class="ring-value">${rhrTrendPct===null?'–':rhrTrendPct+'%'}</div></div>
+          <div class="ring-label">Resting HR trend</div>
+        </div>
+      </div>
+      <div class="footnote" style="text-align:center; margin-top:4px;">${daysTrained}/7 days trained this week · trends average whatever you've logged since Monday</div>
+    </div>
+  `);
+  const beginBtn = el(`<button class="begin-btn">Begin Training</button>`);
+  beginBtn.onclick = ()=>{ ACTIVE_TAB='today'; render(); };
+  root.appendChild(card);
+  root.appendChild(beginBtn);
+}
+
 function renderToday(root){
   if(!TODAY_WORKOUT){
     renderTodayInput(root);
