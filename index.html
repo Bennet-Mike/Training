@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Adaptive Athlete">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <style>
   :root{
     --bg:#12151A;
@@ -38,15 +39,15 @@
   .mono{ font-family:'IBM Plex Mono',monospace; }
   #app{ max-width:820px; margin:0 auto; padding:16px 16px 80px; }
 
-  .topbar{ display:flex; align-items:baseline; justify-content:space-between; padding:14px 2px 18px; border-bottom:1px solid var(--border); margin-bottom:18px;}
-  .topbar h1{ font-size:22px; font-weight:600; }
-  .topbar .sub{ color:var(--muted); font-size:12px; }
+  .topbar{ display:flex; align-items:center; justify-content:center; gap:10px; padding:22px 2px 20px; margin-bottom:6px;}
+  .topbar h1{ font-family:'Fraunces',serif; font-size:26px; font-weight:500; letter-spacing:0.01em; text-transform:none; color:var(--text); }
+  .logo-mark{ width:30px; height:30px; flex-shrink:0; }
 
   .tabs{ display:flex; gap:4px; overflow-x:auto; margin-bottom:18px; border-bottom:1px solid var(--border); }
   .tab{ padding:9px 12px; font-size:12.5px; font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;}
   .tab.active{ color:var(--text); border-bottom-color:var(--power); }
 
-  .card{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 8px 24px rgba(0,0,0,.18); }
   .card h2{ font-size:15px; margin-bottom:12px; color:var(--muted); }
   .row{ display:flex; gap:10px; flex-wrap:wrap; }
   .field{ display:flex; flex-direction:column; gap:5px; flex:1; min-width:130px; margin-bottom:10px;}
@@ -107,6 +108,9 @@
   .exgroup h3{ font-size:12px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.04em;}
   .extags{ display:flex; flex-wrap:wrap; gap:6px; }
   .extag{ background:var(--surface2); border:1px solid var(--border); padding:5px 10px; border-radius:6px; font-size:12.5px; }
+  .extag.removable{ display:flex; align-items:center; gap:6px; }
+  .extag.removable .x{ cursor:pointer; color:var(--muted); font-size:12px; }
+  .extag.removable .x:hover{ color:var(--warn); }
 
   .review-stat{ display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
   .review-stat:last-child{ border-bottom:none; }
@@ -129,6 +133,36 @@
   .ring-value{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:600; color:var(--text); }
   .ring-label{ text-align:center; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:9px; }
   .begin-btn{ width:100%; padding:17px; font-size:15px; margin-top:8px; }
+
+  .setrow{ display:grid; grid-template-columns:28px 1fr 1fr 1fr 30px; gap:8px; align-items:center; margin-bottom:6px; }
+  .setrow .setnum{ color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:12.5px; }
+  .setrow input{ padding:7px 8px; font-size:13px; }
+  .set-remove{ background:transparent; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:0; }
+  .set-labels{ display:grid; grid-template-columns:28px 1fr 1fr 1fr 30px; gap:8px; margin-bottom:6px; }
+  .set-labels span{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .addset-btn{ background:transparent; border:1px dashed var(--border); color:var(--muted); padding:7px 12px; font-size:11.5px; width:100%; margin-top:4px; }
+  .log-entry{ border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:14px; }
+  .log-entry:last-child{ border-bottom:none; }
+  .log-entry h3{ font-size:14px; margin-bottom:8px; text-transform:none; font-family:'Inter',sans-serif; font-weight:600;}
+
+  .extra-card{ background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .extra-remove{ float:right; }
+
+  .history-row{ cursor:pointer; }
+  .history-row:hover td{ background:var(--surface2); }
+  .back-link{ color:var(--muted); font-size:12.5px; cursor:pointer; display:inline-block; margin-bottom:12px; }
+  .back-link:hover{ color:var(--text); }
+
+  .analytics-select{ max-width:220px; margin-bottom:14px; }
+  .chart-wrap{ position:relative; height:200px; margin-bottom:8px; }
+  .chart-title{ font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:10px; }
+
+  .settings-menu{ padding:6px; }
+  .settings-item{ display:flex; align-items:center; justify-content:space-between; padding:14px 12px; border-bottom:1px solid var(--border); cursor:pointer; }
+  .settings-item:last-child{ border-bottom:none; }
+  .settings-item:hover{ background:var(--surface2); border-radius:8px; }
+  .settings-item-label{ font-size:14.5px; font-weight:600; color:var(--text); }
+  .settings-item .chev{ color:var(--muted); font-size:18px; }
 </style>
 </head>
 <body>
@@ -277,11 +311,16 @@ let TODAY_INPUT = null;      // form values captured before generating
 let TODAY_WORKOUT = null;    // generated workout object
 let LOG_DRAFT = null;        // in-progress logging form state
 let LAST_REVIEW_TO_SHOW = null;
+let SELECTED_SESSION_ID = null;
+let SETTINGS_SUBTAB = null;
+let TEMPLATE_DAY_INDEX = 0;
 
 function defaultState(){
   return {
     profile:{ currentWeight:106, targetWeight:100, bodyFatGoal:'', vo2Goal:50, identity:'Hybrid athlete — strength + endurance, maintain muscle during cut' },
     trainingMax: {...DEFAULT_TRAINING_MAX},
+    liftTypes: {...LIFT_TYPE},
+    exerciseBank: JSON.parse(JSON.stringify(EXERCISE_BANK)),
     dayTemplates: DEFAULT_DAY_TEMPLATES.map(d=>({...d})),
     sessions: [],
     reviews: []
@@ -291,7 +330,13 @@ function defaultState(){
 async function loadState(){
   try{
     const raw = localStorage.getItem('aa-state');
-    if(raw){ STATE = JSON.parse(raw); return; }
+    if(raw){
+      STATE = JSON.parse(raw);
+      // migrate older saves that predate editable exercise bank / lift types
+      if(!STATE.exerciseBank) STATE.exerciseBank = JSON.parse(JSON.stringify(EXERCISE_BANK));
+      if(!STATE.liftTypes) STATE.liftTypes = {...LIFT_TYPE};
+      return;
+    }
   }catch(e){ /* no existing key, or storage unavailable */ }
   STATE = defaultState();
   await saveState();
@@ -304,6 +349,7 @@ async function saveState(){
 /* ============================= ENGINE ============================= */
 
 function roundLoad(v){ return Math.round(v/2.5)*2.5; }
+function estOneRepMax(weight, reps){ return weight*(1+reps/30); }
 
 function fatigueScore(input){
   let s = 0;
@@ -345,7 +391,7 @@ function chooseWeighted(pool, fatigue, lastLabel){
 }
 
 function schemeForLift(lift, fatigue){
-  const type = LIFT_TYPE[lift];
+  const type = STATE.liftTypes[lift];
   const pool = type==='oly' ? OLY_SCHEMES : (type==='squat'||type==='press'||type==='pull') ? STRENGTH_SCHEMES : HYPERTROPHY_SCHEMES;
   return chooseWeighted(pool, fatigue, lastSchemeForLift(lift));
 }
@@ -353,35 +399,39 @@ function schemeForLift(lift, fatigue){
 function buildLiftBlock(lift, scheme, tag, note){
   const tm = STATE.trainingMax[lift] ?? 0;
   const load = roundLoad(tm * scheme.pct);
-  let presc, title = lift;
+  let presc, title = lift, rawSets, rawReps;
   if(scheme.type === 'emom'){
     presc = `EMOM ${scheme.minutes} min — ${scheme.repsPerMin} rep/min`;
+    rawSets = scheme.minutes; rawReps = scheme.repsPerMin;
   } else if(scheme.type === 'singles'){
     presc = `${scheme.sets}×${scheme.reps} (build to a confident top single)`;
+    rawSets = scheme.sets; rawReps = scheme.reps;
   } else if(scheme.type === 'complex'){
     presc = `${scheme.sets} rounds of 1+1+1`;
+    rawSets = scheme.sets; rawReps = 3;
   } else {
     presc = `${scheme.sets}×${scheme.reps}`;
+    rawSets = scheme.sets; rawReps = scheme.reps;
   }
   return {
     kind:'lift', lift, schemeLabel:scheme.label, tag, title,
     prescription: presc, pctLabel: `${Math.round(scheme.pct*100)}%`,
-    load, note: note || null
+    load, note: note || null, rawSets, rawReps
   };
 }
 
 function buildAccessoryBlock(name, tag, note){
-  return { kind:'accessory', title:name, tag, prescription:'3×12–15', note: note||null };
+  return { kind:'accessory', title:name, tag, prescription:'3×12–15', note: note||null, rawSets:3, rawReps:12 };
 }
 
 function buildConditioningBlock(kind, minutesBudget, tag){
   if(kind === 'vo2'){
-    const ex = EXERCISE_BANK.conditioning.vo2[Math.floor(Math.random()*EXERCISE_BANK.conditioning.vo2.length)];
+    const ex = STATE.exerciseBank.conditioning.vo2[Math.floor(Math.random()*STATE.exerciseBank.conditioning.vo2.length)];
     return { kind:'conditioning', title:ex, tag,
       prescription: ex==='Norwegian 4x4' ? '4×4min hard / 3min easy (≈90–95% HRmax on work intervals)' : `${Math.max(minutesBudget-5,15)} min, intervals structured around threshold effort`,
       note:'VO2max-oriented session — this is the highest-leverage lever for your longevity/aerobic gap.' };
   }
-  const ex = EXERCISE_BANK.conditioning.aerobic[Math.floor(Math.random()*EXERCISE_BANK.conditioning.aerobic.length)];
+  const ex = STATE.exerciseBank.conditioning.aerobic[Math.floor(Math.random()*STATE.exerciseBank.conditioning.aerobic.length)];
   return { kind:'conditioning', title:ex, tag, prescription:`${Math.max(minutesBudget-5,20)} min @ conversational pace (Zone 2)`, note:null };
 }
 
@@ -393,7 +443,7 @@ function applyConstraints(dayT, input){
 
   if(soreness.includes('Shoulder')){
     SHOULDER_LOADED_ACCESSORIES.forEach(a=>restrictedAccessories.add(a));
-    if(dayT.mainLift && LIFT_TYPE[dayT.mainLift]==='press'){
+    if(dayT.mainLift && STATE.liftTypes[dayT.mainLift]==='press'){
       mainSchemeOverride = STRENGTH_SCHEMES[2]; // lowest volume, technique-controlled
       notes.push('Shoulder soreness flagged — pressing volume trimmed, kept a light strength exposure rather than dropping it entirely.');
     } else {
@@ -425,7 +475,7 @@ function estimateTime(blocks){
 function mesWorkout(dayT){
   const blocks = [];
   if(dayT.mainLift){
-    const type = LIFT_TYPE[dayT.mainLift];
+    const type = STATE.liftTypes[dayT.mainLift];
     const scheme = type==='oly' ? {label:'5 singles', type:'singles', sets:5, reps:1, pct:0.75, intensity:2}
                                  : {label:'3×3', sets:3, reps:3, pct:0.78, intensity:2};
     blocks.push(buildLiftBlock(dayT.mainLift, scheme, tagForFocus(dayT.focus)));
@@ -471,14 +521,14 @@ function generateWorkout(input){
   if(dayT.conditioning !== 'none' && !dayT.mainLift){
     blocks.push(buildConditioningBlock(dayT.conditioning, timeAvail, tag));
     if(dayT.accessory && timeAvail >= 30){
-      const pool = EXERCISE_BANK.accessories.filter(a=>!constraints.restrictedAccessories.has(a));
+      const pool = STATE.exerciseBank.accessories.filter(a=>!constraints.restrictedAccessories.has(a));
       if(pool.length) blocks.push(buildAccessoryBlock(pool[Math.floor(Math.random()*pool.length)], 'hyper'));
     }
   } else {
     // Primer (power day, enough time)
     if(dayT.focus==='power' && timeAvail >= 45){
-      const primer = EXERCISE_BANK.power.secondary[Math.floor(Math.random()*EXERCISE_BANK.power.secondary.length)];
-      blocks.push({kind:'primer', title:primer, tag:'power', prescription:'4×2, focus on ground contact quality', note:'Athletic primer — potentiates the nervous system before the main lift.'});
+      const primer = STATE.exerciseBank.power.secondary[Math.floor(Math.random()*STATE.exerciseBank.power.secondary.length)];
+      blocks.push({kind:'primer', title:primer, tag:'power', prescription:'4×2, focus on ground contact quality', note:'Athletic primer — potentiates the nervous system before the main lift.', rawSets:4, rawReps:2});
     }
     // Main lift
     if(dayT.mainLift){
@@ -492,19 +542,19 @@ function generateWorkout(input){
       blocks.push(buildLiftBlock(dayT.secondaryLift, scheme, secTag));
     }
     // Accessory
+    let accessoryPool = STATE.exerciseBank.accessories.filter(a=>!constraints.restrictedAccessories.has(a));
     if(dayT.accessory && timeAvail >= 45){
-      const pool = EXERCISE_BANK.accessories.filter(a=>!constraints.restrictedAccessories.has(a));
       const count = timeAvail >= 90 ? 2 : 1;
-      for(let i=0;i<count && pool.length;i++){
-        const idx = Math.floor(Math.random()*pool.length);
-        blocks.push(buildAccessoryBlock(pool[idx], 'hyper', i===count-1 && timeAvail>=90 ? null : null));
-        pool.splice(idx,1);
+      for(let i=0;i<count && accessoryPool.length;i++){
+        const idx = Math.floor(Math.random()*accessoryPool.length);
+        blocks.push(buildAccessoryBlock(accessoryPool[idx], 'hyper'));
+        accessoryPool.splice(idx,1);
       }
     }
-    // Optional extra at long durations
-    if(timeAvail >= 90){
-      const pool = EXERCISE_BANK.conditioning.aerobic;
-      blocks.push({kind:'optional', title: pool[Math.floor(Math.random()*pool.length)], tag:'optional', prescription:'15–20 min easy, only if fresh', note:null});
+    // Optional extra at long durations — always strength/accessory work, never cardio on a lifting day
+    if(timeAvail >= 90 && accessoryPool.length){
+      const idx = Math.floor(Math.random()*accessoryPool.length);
+      blocks.push({kind:'optional', title: accessoryPool[idx], tag:'optional', prescription:'3×12–15, only if fresh', note:null, rawSets:3, rawReps:12});
     }
   }
 
@@ -528,17 +578,27 @@ function computeRotationReview(sessionsInRotation, prevRotationSessions){
   const weightTrendDir = bw.length>=2 ? trend(bw[bw.length-1], bw[0], 0.2) : 'flat'; // note: 'down' good here (a=first,b=last swapped below)
   const weightDelta = bw.length>=2 ? (bw[bw.length-1]-bw[0]) : null;
 
-  // strength maintained/improved: fraction of logged lift entries meeting/exceeding prescribed reps
-  let metOrExceeded = 0, totalLiftLogs = 0;
-  sessionsInRotation.forEach(s=>{
-    (s.log?.entries||[]).forEach(e=>{
+  // strength maintained/improved: compare estimated 1RM (Epley) in the first half of the rotation vs the second half
+  function bestE1RM(session){
+    let best = 0;
+    (session.log?.entries||[]).forEach(e=>{
       if(e.kind==='lift'){
-        totalLiftLogs++;
-        if(e.actualReps !== '' && e.prescribedReps !== undefined && Number(e.actualReps) >= Number(e.prescribedReps)) metOrExceeded++;
+        (e.sets||[]).forEach(set=>{
+          const w = Number(set.weight), r = Number(set.reps);
+          if(w>0 && r>0){ const e1rm = estOneRepMax(w,r); if(e1rm>best) best = e1rm; }
+        });
       }
     });
-  });
-  const strengthStatus = totalLiftLogs===0 ? 'insufficient data' : (metOrExceeded/totalLiftLogs >= 0.85 ? 'maintained or improved' : 'showing signs of decline');
+    return best;
+  }
+  const e1rms = sessionsInRotation.map(bestE1RM).filter(v=>v>0);
+  let strengthStatus = 'insufficient data';
+  if(e1rms.length>=2){
+    const mid = Math.ceil(e1rms.length/2);
+    const firstHalfAvg = e1rms.slice(0,mid).reduce((a,b)=>a+b,0)/mid;
+    const secondHalfAvg = e1rms.slice(mid).reduce((a,b)=>a+b,0)/Math.max(e1rms.length-mid,1);
+    strengthStatus = secondHalfAvg >= firstHalfAvg*0.98 ? 'maintained or improved' : 'showing signs of decline';
+  }
 
   // sleep trend
   const sleeps = sessionsInRotation.map(s=>s.input.sleepScore).filter(v=>v!=='' && v!==null && v!==undefined).map(Number);
@@ -591,28 +651,114 @@ function render(){
   app.appendChild(el(`
     <div>
       <div class="topbar">
+        <svg class="logo-mark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <rect x="30" y="46" width="40" height="8" rx="4" fill="var(--power)"/>
+          <rect x="14" y="30" width="12" height="40" rx="6" fill="var(--power)"/>
+          <rect x="74" y="30" width="12" height="40" rx="6" fill="var(--power)"/>
+          <rect x="18" y="38" width="4" height="24" rx="2" fill="var(--bg)"/>
+          <rect x="78" y="38" width="4" height="24" rx="2" fill="var(--bg)"/>
+        </svg>
         <h1>Adaptive Athlete</h1>
-        <div class="sub">${STATE.profile.identity}</div>
       </div>
-      <div class="tabs" id="tabs"></div>
+      <div class="tabs" id="tabs" style="${ACTIVE_TAB==='home' ? 'display:none;' : ''}"></div>
       <div id="tabContent"></div>
     </div>
   `));
-  const tabs = [['home','Home'],['today','Today'],['profile','Profile'],['exercises','Exercise Bank'],['maxes','Training Maxes'],['templates','Day Templates'],['history','History & Reviews']];
+  const tabs = [['home','Home'],['today','Today'],['history','History'],['analytics','Analytics'],['settings','Settings']];
   const tabBar = document.getElementById('tabs');
   tabs.forEach(([key,label])=>{
     const t = el(`<div class="tab ${ACTIVE_TAB===key?'active':''}">${label}</div>`);
-    t.onclick = ()=>{ ACTIVE_TAB=key; TODAY_WORKOUT=null; LOG_DRAFT=null; render(); };
+    t.onclick = ()=>{ ACTIVE_TAB=key; TODAY_WORKOUT=null; LOG_DRAFT=null; SELECTED_SESSION_ID=null; SETTINGS_SUBTAB=null; render(); };
     tabBar.appendChild(t);
   });
   const content = document.getElementById('tabContent');
   if(ACTIVE_TAB==='home') renderHome(content);
   else if(ACTIVE_TAB==='today') renderToday(content);
-  else if(ACTIVE_TAB==='profile') renderProfile(content);
-  else if(ACTIVE_TAB==='exercises') renderExercises(content);
-  else if(ACTIVE_TAB==='maxes') renderMaxes(content);
-  else if(ACTIVE_TAB==='templates') renderTemplates(content);
   else if(ACTIVE_TAB==='history') renderHistory(content);
+  else if(ACTIVE_TAB==='analytics') renderAnalytics(content);
+  else if(ACTIVE_TAB==='settings') renderSettings(content);
+}
+
+/* ---- Backup & Transfer ---- */
+function renderBackup(root){
+  const backupCard = el(`
+    <div class="card">
+      <h2>Backup & Transfer</h2>
+      <div class="footnote" style="margin-bottom:10px;">Your data lives only on this device's browser. Export a backup before switching phones, or periodically for safekeeping.</div>
+      <div class="row">
+        <button id="export-btn" class="secondary">Export data</button>
+        <button id="import-btn" class="secondary">Import data</button>
+        <input type="file" id="import-file" accept="application/json" style="display:none;">
+      </div>
+    </div>
+  `);
+  backupCard.querySelector('#export-btn').onclick = ()=>{
+    const blob = new Blob([JSON.stringify(STATE, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `adaptive-athlete-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+  const fileInput = backupCard.querySelector('#import-file');
+  backupCard.querySelector('#import-btn').onclick = ()=> fileInput.click();
+  fileInput.onchange = ()=>{
+    const file = fileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e)=>{
+      try{
+        const parsed = JSON.parse(e.target.result);
+        if(!parsed.profile || !parsed.trainingMax || !parsed.dayTemplates){
+          alert('This file doesn\'t look like a valid Adaptive Athlete backup.');
+          return;
+        }
+        if(confirm('This will replace all current data on this device with the imported backup. Continue?')){
+          STATE = parsed;
+          await saveState();
+          render();
+        }
+      }catch(err){
+        alert('Could not read that file — make sure it\'s an unmodified Adaptive Athlete export.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  root.appendChild(backupCard);
+}
+
+/* ---- Settings (dropdown menu -> sub-pages) ---- */
+function renderSettings(root){
+  if(SETTINGS_SUBTAB === null){
+    const items = [
+      ['profile','Profile','Athlete goals & training identity'],
+      ['exercises','Exercise Bank','Add or remove movements'],
+      ['maxes','Training Maxes','Edit lift numbers, add or remove lifts'],
+      ['templates','Day Templates','Edit your training rotation'],
+      ['backup','Backup & Transfer','Export or import your data']
+    ];
+    const menu = el(`<div class="card settings-menu"></div>`);
+    items.forEach(([key,label,desc])=>{
+      const row = el(`
+        <div class="settings-item">
+          <div><div class="settings-item-label">${label}</div><div class="footnote">${desc}</div></div>
+          <span class="chev">›</span>
+        </div>
+      `);
+      row.onclick = ()=>{ SETTINGS_SUBTAB=key; render(); };
+      menu.appendChild(row);
+    });
+    root.appendChild(menu);
+  } else {
+    const back = el(`<div class="back-link">← Back to settings</div>`);
+    back.onclick = ()=>{ SETTINGS_SUBTAB=null; render(); };
+    root.appendChild(back);
+    if(SETTINGS_SUBTAB==='profile') renderProfile(root);
+    else if(SETTINGS_SUBTAB==='exercises') renderExercises(root);
+    else if(SETTINGS_SUBTAB==='maxes') renderMaxes(root);
+    else if(SETTINGS_SUBTAB==='templates') renderTemplates(root);
+    else if(SETTINGS_SUBTAB==='backup') renderBackup(root);
+  }
 }
 
 /* ---- Profile ---- */
@@ -644,93 +790,185 @@ function renderProfile(root){
   };
 }
 
-/* ---- Exercise bank (reference view) ---- */
-function renderExercises(root){
-  const groups = [
-    ['Power — Primary', EXERCISE_BANK.power.primary],
-    ['Power — Secondary', EXERCISE_BANK.power.secondary],
-    ['Strength — Lower', EXERCISE_BANK.strength.lower],
-    ['Strength — Upper Push', EXERCISE_BANK.strength.upperPush],
-    ['Strength — Upper Pull', EXERCISE_BANK.strength.upperPull],
-    ['Accessories', EXERCISE_BANK.accessories],
-    ['Conditioning — Aerobic', EXERCISE_BANK.conditioning.aerobic],
-    ['Conditioning — VO₂', EXERCISE_BANK.conditioning.vo2]
-  ];
-  const card = el(`<div class="card"><h2>Exercise Bank</h2></div>`);
-  groups.forEach(([label,list])=>{
-    const g = el(`<div class="exgroup"><h3>${label}</h3><div class="extags"></div></div>`);
-    const tagWrap = g.querySelector('.extags');
-    list.forEach(name=>tagWrap.appendChild(el(`<div class="extag">${name}</div>`)));
-    card.appendChild(g);
+/* ---- Exercise bank (editable) ---- */
+function renderEditableList(container, arr, label){
+  const wrap = el(`<div class="exgroup"><h3>${label}</h3><div class="extags"></div></div>`);
+  const tagWrap = wrap.querySelector('.extags');
+  arr.forEach((name,i)=>{
+    const chip = el(`<div class="extag removable">${name}<span class="x">✕</span></div>`);
+    chip.querySelector('.x').onclick = async ()=>{ arr.splice(i,1); await saveState(); render(); };
+    tagWrap.appendChild(chip);
   });
-  card.appendChild(el(`<div class="footnote">This bank drives the decision engine's exercise selection. Lifts with logged training maxes get calculated loads; everything else is prescribed by feel or fixed sets/reps.</div>`));
+  const addRow = el(`<div class="row" style="margin-top:8px;"><input type="text" placeholder="Add exercise…" style="flex:2; min-width:140px;"><button class="secondary" style="flex:0 0 auto;">Add</button></div>`);
+  const input = addRow.querySelector('input');
+  addRow.querySelector('button').onclick = async ()=>{
+    const v = input.value.trim();
+    if(v && !arr.includes(v)){ arr.push(v); await saveState(); render(); }
+  };
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addRow.querySelector('button').click(); } });
+  wrap.appendChild(addRow);
+  container.appendChild(wrap);
+}
+
+function renderExercises(root){
+  const card = el(`<div class="card"><h2>Exercise Bank</h2><div class="footnote" style="margin-bottom:6px;">Add or remove movements — this list feeds directly into the daily decision engine.</div></div>`);
+  renderEditableList(card, STATE.exerciseBank.power.primary, 'Power — Primary');
+  renderEditableList(card, STATE.exerciseBank.power.secondary, 'Power — Secondary');
+  renderEditableList(card, STATE.exerciseBank.strength.lower, 'Strength — Lower');
+  renderEditableList(card, STATE.exerciseBank.strength.upperPush, 'Strength — Upper Push');
+  renderEditableList(card, STATE.exerciseBank.strength.upperPull, 'Strength — Upper Pull');
+  renderEditableList(card, STATE.exerciseBank.accessories, 'Accessories');
+  renderEditableList(card, STATE.exerciseBank.conditioning.aerobic, 'Conditioning — Aerobic');
+  renderEditableList(card, STATE.exerciseBank.conditioning.vo2, 'Conditioning — VO₂');
   root.appendChild(card);
 }
 
 /* ---- Training maxes ---- */
 function renderMaxes(root){
   const card = el(`<div class="card"><h2>Training Max Database</h2></div>`);
-  const table = el(`<table><thead><tr><th>Lift</th><th>Training Max (kg)</th></tr></thead><tbody></tbody></table>`);
+  const table = el(`<table><thead><tr><th>Lift</th><th>Type</th><th>Training Max (kg)</th><th></th></tr></thead><tbody></tbody></table>`);
   const tbody = table.querySelector('tbody');
-  LIFTS.forEach(lift=>{
-    const row = el(`<tr><td>${lift}</td><td><input class="num-input" type="number" step="0.5" value="${STATE.trainingMax[lift]}" data-lift="${lift}"></td></tr>`);
+  const TYPE_LABEL = {oly:'Olympic', squat:'Squat', press:'Press', pull:'Pull'};
+  Object.keys(STATE.trainingMax).forEach(lift=>{
+    const row = el(`
+      <tr>
+        <td>${lift}</td>
+        <td>${TYPE_LABEL[STATE.liftTypes[lift]] || '—'}</td>
+        <td><input class="num-input" type="number" step="0.5" value="${STATE.trainingMax[lift]}" data-lift="${lift}"></td>
+        <td><button class="set-remove" data-remove-lift="${lift}" title="Remove lift">✕</button></td>
+      </tr>
+    `);
+    row.querySelector('[data-remove-lift]').onclick = async ()=>{
+      delete STATE.trainingMax[lift];
+      delete STATE.liftTypes[lift];
+      STATE.dayTemplates.forEach(d=>{
+        if(d.mainLift===lift) d.mainLift=null;
+        if(d.secondaryLift===lift) d.secondaryLift=null;
+      });
+      await saveState(); render();
+    };
     tbody.appendChild(row);
   });
   card.appendChild(table);
   const saveBtn = el(`<button style="margin-top:12px;">Save training maxes</button>`);
   saveBtn.onclick = async ()=>{
-    table.querySelectorAll('input').forEach(inp=>{ STATE.trainingMax[inp.dataset.lift] = Number(inp.value); });
+    table.querySelectorAll('input[data-lift]').forEach(inp=>{ STATE.trainingMax[inp.dataset.lift] = Number(inp.value); });
     await saveState(); render();
   };
   card.appendChild(saveBtn);
-  card.appendChild(el(`<div class="footnote">Loads in the daily plan are calculated as Training Max × prescribed %, rounded to the nearest 2.5 kg.</div>`));
+
+  const addWrap = el(`
+    <div class="row" style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+      <div class="field"><label>New lift name</label><input id="new-lift-name" type="text" placeholder="e.g. Deadlift"></div>
+      <div class="field"><label>Type</label>
+        <select id="new-lift-type">
+          <option value="oly">Olympic (technical — singles/EMOM)</option>
+          <option value="squat">Squat pattern</option>
+          <option value="press">Press pattern</option>
+          <option value="pull">Pull pattern</option>
+        </select>
+      </div>
+      <div class="field"><label>Starting max (kg)</label><input id="new-lift-max" type="number" step="0.5" value="60"></div>
+    </div>
+  `);
+  card.appendChild(addWrap);
+  const addBtn = el(`<button class="secondary">+ Add lift</button>`);
+  addBtn.onclick = async ()=>{
+    const name = addWrap.querySelector('#new-lift-name').value.trim();
+    const type = addWrap.querySelector('#new-lift-type').value;
+    const max = Number(addWrap.querySelector('#new-lift-max').value) || 0;
+    if(!name || STATE.trainingMax[name] !== undefined) return;
+    STATE.trainingMax[name] = max;
+    STATE.liftTypes[name] = type;
+    await saveState(); render();
+  };
+  card.appendChild(addBtn);
+  card.appendChild(el(`<div class="footnote">Loads are calculated as Training Max × prescribed %, rounded to the nearest 2.5 kg. New lifts become selectable as main/secondary lifts in Day Templates. Removing a lift clears it from any day template that referenced it.</div>`));
   root.appendChild(card);
 }
 
 /* ---- Day templates ---- */
 function renderTemplates(root){
-  const card = el(`<div class="card"><h2>Day Templates — 8-day rotation</h2></div>`);
-  STATE.dayTemplates.forEach((d,i)=>{
-    const row = el(`
-      <div class="row" style="border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
-        <div class="field" style="max-width:60px;"><label>Day</label><input value="${d.day}" disabled></div>
-        <div class="field"><label>Name</label><input data-i="${i}" data-k="name" value="${d.name}"></div>
-        <div class="field"><label>Focus</label>
-          <select data-i="${i}" data-k="focus">${FOCI.map(f=>`<option value="${f}" ${f===d.focus?'selected':''}>${FOCUS_LABEL[f]}</option>`).join('')}</select>
-        </div>
-        <div class="field"><label>Main lift</label>
-          <select data-i="${i}" data-k="mainLift"><option value="">— none —</option>${LIFTS.map(l=>`<option value="${l}" ${l===d.mainLift?'selected':''}>${l}</option>`).join('')}</select>
-        </div>
-        <div class="field"><label>Secondary lift</label>
-          <select data-i="${i}" data-k="secondaryLift"><option value="">— none —</option>${LIFTS.map(l=>`<option value="${l}" ${l===d.secondaryLift?'selected':''}>${l}</option>`).join('')}</select>
-        </div>
-        <div class="field"><label>Conditioning</label>
-          <select data-i="${i}" data-k="conditioning">
-            <option value="none" ${d.conditioning==='none'?'selected':''}>None</option>
-            <option value="aerobic" ${d.conditioning==='aerobic'?'selected':''}>Aerobic</option>
-            <option value="vo2" ${d.conditioning==='vo2'?'selected':''}>VO₂</option>
-          </select>
-        </div>
-        <div class="field" style="max-width:110px;"><label>Accessory</label>
-          <select data-i="${i}" data-k="accessory"><option value="true" ${d.accessory?'selected':''}>Yes</option><option value="false" ${!d.accessory?'selected':''}>No</option></select>
-        </div>
+  const lifts = Object.keys(STATE.trainingMax);
+  if(TEMPLATE_DAY_INDEX >= STATE.dayTemplates.length) TEMPLATE_DAY_INDEX = Math.max(STATE.dayTemplates.length-1, 0);
+  const d = STATE.dayTemplates[TEMPLATE_DAY_INDEX];
+
+  const card = el(`
+    <div class="card">
+      <h2>Day Templates — rotation</h2>
+      <div class="field"><label>Select day</label>
+        <select id="day-select">${STATE.dayTemplates.map((dt,i)=>`<option value="${i}" ${i===TEMPLATE_DAY_INDEX?'selected':''}>Day ${dt.day} — ${dt.name}</option>`).join('')}</select>
       </div>
-    `);
-    card.appendChild(row);
-  });
-  const saveBtn = el(`<button>Save day templates</button>`);
-  saveBtn.onclick = async ()=>{
-    card.querySelectorAll('[data-i]').forEach(inp=>{
-      const i = Number(inp.dataset.i), k = inp.dataset.k;
-      let v = inp.value;
-      if(k==='mainLift'||k==='secondaryLift') v = v===''?null:v;
-      if(k==='accessory') v = v==='true';
-      STATE.dayTemplates[i][k] = v;
-    });
+    </div>
+  `);
+  card.querySelector('#day-select').onchange = (e)=>{ TEMPLATE_DAY_INDEX = Number(e.target.value); render(); };
+  root.appendChild(card);
+
+  if(!d){
+    const emptyCard = el(`<div class="card"><div class="empty">No day templates yet.</div></div>`);
+    const addDayBtn = el(`<button class="secondary">+ Add day</button>`);
+    addDayBtn.onclick = async ()=>{
+      STATE.dayTemplates.push({ day:1, name:'New Day', focus:'recovery', mainLift:null, secondaryLift:null, accessory:true, conditioning:'none' });
+      TEMPLATE_DAY_INDEX = 0;
+      await saveState(); render();
+    };
+    emptyCard.appendChild(addDayBtn);
+    root.appendChild(emptyCard);
+    return;
+  }
+
+  const detail = el(`
+    <div class="card">
+      <div class="field"><label>Name</label><input id="day-name" value="${d.name}"></div>
+      <div class="field"><label>Focus</label>
+        <select id="day-focus">${FOCI.map(f=>`<option value="${f}" ${f===d.focus?'selected':''}>${FOCUS_LABEL[f]}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Main lift</label>
+        <select id="day-main"><option value="">— none —</option>${lifts.map(l=>`<option value="${l}" ${l===d.mainLift?'selected':''}>${l}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Secondary lift</label>
+        <select id="day-secondary"><option value="">— none —</option>${lifts.map(l=>`<option value="${l}" ${l===d.secondaryLift?'selected':''}>${l}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Conditioning</label>
+        <select id="day-conditioning">
+          <option value="none" ${d.conditioning==='none'?'selected':''}>None</option>
+          <option value="aerobic" ${d.conditioning==='aerobic'?'selected':''}>Aerobic</option>
+          <option value="vo2" ${d.conditioning==='vo2'?'selected':''}>VO₂</option>
+        </select>
+      </div>
+      <div class="field"><label>Accessory work</label>
+        <select id="day-accessory"><option value="true" ${d.accessory?'selected':''}>Yes</option><option value="false" ${!d.accessory?'selected':''}>No</option></select>
+      </div>
+      <div class="row">
+        <button id="day-save">Save this day</button>
+        <button id="day-remove" class="warn">Remove this day</button>
+      </div>
+    </div>
+  `);
+  detail.querySelector('#day-save').onclick = async ()=>{
+    d.name = detail.querySelector('#day-name').value;
+    d.focus = detail.querySelector('#day-focus').value;
+    const mv = detail.querySelector('#day-main').value; d.mainLift = mv===''?null:mv;
+    const sv = detail.querySelector('#day-secondary').value; d.secondaryLift = sv===''?null:sv;
+    d.conditioning = detail.querySelector('#day-conditioning').value;
+    d.accessory = detail.querySelector('#day-accessory').value==='true';
     await saveState(); render();
   };
-  card.appendChild(saveBtn);
-  root.appendChild(card);
+  detail.querySelector('#day-remove').onclick = async ()=>{
+    STATE.dayTemplates.splice(TEMPLATE_DAY_INDEX,1);
+    STATE.dayTemplates.forEach((dt,idx)=> dt.day = idx+1);
+    TEMPLATE_DAY_INDEX = 0;
+    await saveState(); render();
+  };
+  root.appendChild(detail);
+
+  const addDayBtn = el(`<button class="secondary">+ Add day</button>`);
+  addDayBtn.onclick = async ()=>{
+    STATE.dayTemplates.push({ day: STATE.dayTemplates.length+1, name:'New Day', focus:'recovery', mainLift:null, secondaryLift:null, accessory:true, conditioning:'none' });
+    TEMPLATE_DAY_INDEX = STATE.dayTemplates.length-1;
+    await saveState(); render();
+  };
+  root.appendChild(addDayBtn);
 }
 
 /* ---- Today: input, generated workout, logging ---- */
@@ -891,49 +1129,134 @@ function renderWorkoutOutput(root, compact){
 }
 
 function buildLogDraft(w){
-  const entries = w.blocks.filter(b=>b.kind!=='conditioning').map(b=>({
-    kind:'lift', title:b.title, lift:b.lift||null,
-    prescribedReps: b.reps || null, actualWeight: b.load||'', actualReps:'', actualSets:''
-  }));
-  w.blocks.filter(b=>b.kind==='conditioning').forEach(b=>{
+  const entries = w.blocks.filter(b=>b.kind!=='conditioning' && b.kind!=='optional').map(b=>{
+    const setCount = b.rawSets || 3;
+    const setReps = (typeof b.rawReps === 'number') ? b.rawReps : '';
+    const sets = [];
+    for(let i=0;i<setCount;i++) sets.push({ weight: b.load || '', reps: setReps, rpe:'' });
+    return { kind:'lift', title:b.title, lift:b.lift||null, sets };
+  });
+  w.blocks.filter(b=>b.kind==='conditioning' || b.kind==='optional').forEach(b=>{
     entries.push({kind:'conditioning', title:b.title, actualDuration:'', actualDistance:''});
   });
-  return { entries, subjective:{energy:3, enjoyment:3, difficulty:3}, notes:'', bodyweight:'' };
+  return { entries, extras: [], subjective:{energy:3, enjoyment:3, difficulty:3}, notes:'', bodyweight:'' };
+}
+
+
+function syncLogDraftFromDOM(card){
+  card.querySelectorAll('[data-entry][data-set]').forEach(inp=>{
+    const ei = Number(inp.dataset.entry), si = Number(inp.dataset.set), f = inp.dataset.f;
+    if(LOG_DRAFT.entries[ei] && LOG_DRAFT.entries[ei].sets[si]) LOG_DRAFT.entries[ei].sets[si][f] = inp.value;
+  });
+  card.querySelectorAll('[data-cond]').forEach(inp=>{
+    const ei = Number(inp.dataset.cond), f = inp.dataset.f;
+    if(LOG_DRAFT.entries[ei]) LOG_DRAFT.entries[ei][f] = inp.value;
+  });
+  card.querySelectorAll('[data-extra]').forEach(inp=>{
+    const xi = Number(inp.dataset.extra), f = inp.dataset.f;
+    if(LOG_DRAFT.extras[xi]) LOG_DRAFT.extras[xi][f] = inp.value;
+  });
+  const bw = card.querySelector('#log-bw'); if(bw) LOG_DRAFT.bodyweight = bw.value;
+  const notes = card.querySelector('#log-notes'); if(notes) LOG_DRAFT.notes = notes.value;
 }
 
 function renderLoggingForm(root){
   const card = el(`<div class="card"><h2>Log This Session</h2></div>`);
-  const table = el(`<table><thead><tr><th>Exercise</th><th>Weight/Duration</th><th>Reps/Distance</th></tr></thead><tbody></tbody></table>`);
-  const tbody = table.querySelector('tbody');
-  LOG_DRAFT.entries.forEach((e,i)=>{
+
+  LOG_DRAFT.entries.forEach((e,ei)=>{
     if(e.kind==='lift'){
-      tbody.appendChild(el(`
-        <tr>
-          <td>${e.title}</td>
-          <td><input class="num-input" type="number" step="0.5" value="${e.actualWeight}" data-i="${i}" data-f="actualWeight"></td>
-          <td><input class="num-input" type="number" value="${e.actualReps}" placeholder="reps" data-i="${i}" data-f="actualReps"></td>
-        </tr>
+      const entryWrap = el(`<div class="log-entry"><h3>${e.title}</h3></div>`);
+      entryWrap.appendChild(el(`
+        <div class="set-labels"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span>RPE</span><span></span></div>
       `));
+      e.sets.forEach((s,si)=>{
+        const row = el(`
+          <div class="setrow">
+            <span class="setnum">${si+1}</span>
+            <input type="number" step="0.5" value="${s.weight}" data-entry="${ei}" data-set="${si}" data-f="weight" placeholder="kg">
+            <input type="number" value="${s.reps}" data-entry="${ei}" data-set="${si}" data-f="reps" placeholder="reps">
+            <input type="number" step="0.5" min="1" max="10" value="${s.rpe}" data-entry="${ei}" data-set="${si}" data-f="rpe" placeholder="RPE">
+            <button class="set-remove" title="Remove set">✕</button>
+          </div>
+        `);
+        row.querySelector('.set-remove').onclick = ()=>{
+          syncLogDraftFromDOM(card);
+          LOG_DRAFT.entries[ei].sets.splice(si,1);
+          render();
+        };
+        entryWrap.appendChild(row);
+      });
+      const addSetBtn = el(`<button class="addset-btn">+ Add set</button>`);
+      addSetBtn.onclick = ()=>{
+        syncLogDraftFromDOM(card);
+        const last = LOG_DRAFT.entries[ei].sets[LOG_DRAFT.entries[ei].sets.length-1];
+        LOG_DRAFT.entries[ei].sets.push({weight: last?last.weight:'', reps: last?last.reps:'', rpe:''});
+        render();
+      };
+      entryWrap.appendChild(addSetBtn);
+      card.appendChild(entryWrap);
     } else {
-      tbody.appendChild(el(`
-        <tr>
-          <td>${e.title}</td>
-          <td><input class="num-input" type="number" placeholder="min" data-i="${i}" data-f="actualDuration"></td>
-          <td><input class="num-input" type="number" placeholder="km" data-i="${i}" data-f="actualDistance"></td>
-        </tr>
-      `));
+      const entryWrap = el(`
+        <div class="log-entry">
+          <h3>${e.title}</h3>
+          <div class="row">
+            <div class="field"><label>Duration (min)</label><input type="number" data-cond="${ei}" data-f="actualDuration" value="${e.actualDuration}"></div>
+            <div class="field"><label>Distance (km, optional)</label><input type="number" step="0.1" data-cond="${ei}" data-f="actualDistance" value="${e.actualDistance}"></div>
+          </div>
+        </div>
+      `);
+      card.appendChild(entryWrap);
     }
   });
-  card.appendChild(table);
 
-  card.appendChild(el(`<div class="field" style="margin-top:10px;"><label>Bodyweight today (optional, kg)</label><input id="log-bw" type="number" step="0.1" value="${LOG_DRAFT.bodyweight}"></div>`));
+  // Extra accessories — for whenever there's time left over
+  const extraSection = el(`<div class="log-entry"><h3>Extra Accessory</h3><div class="footnote" style="margin-bottom:10px;">Got a few extra minutes? Log anything you added on top of the plan.</div></div>`);
+  const ALL_EXERCISES = [
+    ...STATE.exerciseBank.power.primary, ...STATE.exerciseBank.power.secondary,
+    ...STATE.exerciseBank.strength.lower, ...STATE.exerciseBank.strength.upperPush, ...STATE.exerciseBank.strength.upperPull,
+    ...STATE.exerciseBank.accessories
+  ];
+  LOG_DRAFT.extras.forEach((ex,xi)=>{
+    const row = el(`
+      <div class="extra-card">
+        <button class="set-remove extra-remove" title="Remove">✕</button>
+        <div class="field"><label>Exercise</label>
+          <select data-extra="${xi}" data-f="name">
+            <option value="">— choose —</option>
+            ${ALL_EXERCISES.map(n=>`<option value="${n}" ${n===ex.name?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+        <div class="row">
+          <div class="field"><label>Sets</label><input type="number" data-extra="${xi}" data-f="sets" value="${ex.sets}"></div>
+          <div class="field"><label>Reps</label><input type="number" data-extra="${xi}" data-f="reps" value="${ex.reps}"></div>
+          <div class="field"><label>Weight (kg, optional)</label><input type="number" step="0.5" data-extra="${xi}" data-f="weight" value="${ex.weight}"></div>
+        </div>
+      </div>
+    `);
+    row.querySelector('.extra-remove').onclick = ()=>{
+      syncLogDraftFromDOM(card);
+      LOG_DRAFT.extras.splice(xi,1);
+      render();
+    };
+    extraSection.appendChild(row);
+  });
+  const addExtraBtn = el(`<button class="secondary" style="width:100%;">+ Add extra exercise</button>`);
+  addExtraBtn.onclick = ()=>{
+    syncLogDraftFromDOM(card);
+    LOG_DRAFT.extras.push({name:'', sets:3, reps:12, weight:''});
+    render();
+  };
+  extraSection.appendChild(addExtraBtn);
+  card.appendChild(extraSection);
+
+  card.appendChild(el(`<div class="field" style="margin-top:4px;"><label>Bodyweight today (optional, kg)</label><input id="log-bw" type="number" step="0.1" value="${LOG_DRAFT.bodyweight}"></div>`));
 
   ['energy','enjoyment','difficulty'].forEach(dim=>{
     const wrap = el(`<div class="field"><label>${dim}</label><div class="stars" data-dim="${dim}"></div></div>`);
     const starWrap = wrap.querySelector('.stars');
     for(let i=1;i<=5;i++){
       const s = el(`<span class="star ${i<=LOG_DRAFT.subjective[dim]?'on':''}" data-v="${i}">★</span>`);
-      s.onclick = ()=>{ LOG_DRAFT.subjective[dim]=i; render(); };
+      s.onclick = ()=>{ syncLogDraftFromDOM(card); LOG_DRAFT.subjective[dim]=i; render(); };
       starWrap.appendChild(s);
     }
     card.appendChild(wrap);
@@ -943,12 +1266,7 @@ function renderLoggingForm(root){
 
   const saveBtn = el(`<button>Save session</button>`);
   saveBtn.onclick = async ()=>{
-    card.querySelectorAll('input[data-i]').forEach(inp=>{
-      const i = Number(inp.dataset.i), f = inp.dataset.f;
-      LOG_DRAFT.entries[i][f] = inp.value;
-    });
-    LOG_DRAFT.bodyweight = card.querySelector('#log-bw').value;
-    LOG_DRAFT.notes = card.querySelector('#log-notes').value;
+    syncLogDraftFromDOM(card);
     await commitSession();
   };
   const cancelBtn = el(`<button class="ghost">Cancel</button>`);
@@ -1004,50 +1322,10 @@ function renderReviewCard(review){
 
 /* ---- History ---- */
 function renderHistory(root){
-  const backupCard = el(`
-    <div class="card">
-      <h2>Backup & Transfer</h2>
-      <div class="footnote" style="margin-bottom:10px;">Your data lives only on this device's browser. Export a backup before switching phones, or periodically for safekeeping.</div>
-      <div class="row">
-        <button id="export-btn" class="secondary">Export data</button>
-        <button id="import-btn" class="secondary">Import data</button>
-        <input type="file" id="import-file" accept="application/json" style="display:none;">
-      </div>
-    </div>
-  `);
-  backupCard.querySelector('#export-btn').onclick = ()=>{
-    const blob = new Blob([JSON.stringify(STATE, null, 2)], {type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `adaptive-athlete-backup-${new Date().toISOString().slice(0,10)}.json`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-  const fileInput = backupCard.querySelector('#import-file');
-  backupCard.querySelector('#import-btn').onclick = ()=> fileInput.click();
-  fileInput.onchange = ()=>{
-    const file = fileInput.files[0];
-    if(!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e)=>{
-      try{
-        const parsed = JSON.parse(e.target.result);
-        if(!parsed.profile || !parsed.trainingMax || !parsed.dayTemplates){
-          alert('This file doesn\'t look like a valid Adaptive Athlete backup.');
-          return;
-        }
-        if(confirm('This will replace all current data on this device with the imported backup. Continue?')){
-          STATE = parsed;
-          await saveState();
-          render();
-        }
-      }catch(err){
-        alert('Could not read that file — make sure it\'s an unmodified Adaptive Athlete export.');
-      }
-    };
-    reader.readAsText(file);
-  };
-  root.appendChild(backupCard);
+  if(SELECTED_SESSION_ID !== null){
+    renderSessionDetail(root);
+    return;
+  }
 
   if(STATE.reviews.length){
     const revCard = el(`<div class="card"><h2>Rotation Reviews</h2></div>`);
@@ -1061,11 +1339,190 @@ function renderHistory(root){
     const table = el(`<table><thead><tr><th>Date</th><th>Day</th><th>Mission</th><th>Difficulty</th></tr></thead><tbody></tbody></table>`);
     const tbody = table.querySelector('tbody');
     [...STATE.sessions].reverse().forEach(s=>{
-      tbody.appendChild(el(`<tr><td>${new Date(s.date).toLocaleDateString()}</td><td>Day ${s.day}</td><td>${s.workout.title}</td><td>${'★'.repeat(s.log.subjective.difficulty)}${'☆'.repeat(5-s.log.subjective.difficulty)}</td></tr>`));
+      const tr = el(`<tr class="history-row"><td>${new Date(s.date).toLocaleDateString()}</td><td>Day ${s.day}</td><td>${s.workout.title}</td><td>${'★'.repeat(s.log.subjective.difficulty)}${'☆'.repeat(5-s.log.subjective.difficulty)}</td></tr>`);
+      tr.onclick = ()=>{ SELECTED_SESSION_ID = s.id; render(); };
+      tbody.appendChild(tr);
     });
     card.appendChild(table);
   }
   root.appendChild(card);
+}
+
+function renderSessionDetail(root){
+  const s = STATE.sessions.find(x=>x.id===SELECTED_SESSION_ID);
+  if(!s){ SELECTED_SESSION_ID=null; renderHistory(root); return; }
+  const back = el(`<div class="back-link">← Back to session log</div>`);
+  back.onclick = ()=>{ SELECTED_SESSION_ID=null; render(); };
+  root.appendChild(back);
+
+  const card = el(`
+    <div class="card">
+      <h2>${s.workout.title} — ${new Date(s.date).toLocaleDateString()}</h2>
+      <div class="footnote">Day ${s.day} · ${s.input.time} min available · Energy: ${s.input.energy}${s.input.soreness && s.input.soreness.length ? ' · Soreness: '+s.input.soreness.join(', ') : ''}</div>
+    </div>
+  `);
+  s.log.entries.forEach(e=>{
+    if(e.kind==='lift'){
+      const wrap = el(`<div class="log-entry"><h3>${e.title}</h3></div>`);
+      const table = el(`<table><thead><tr><th>Set</th><th>Weight</th><th>Reps</th><th>RPE</th></tr></thead><tbody></tbody></table>`);
+      const tbody = table.querySelector('tbody');
+      e.sets.forEach((set,i)=>{
+        tbody.appendChild(el(`<tr><td>${i+1}</td><td>${set.weight||'—'} kg</td><td>${set.reps||'—'}</td><td>${set.rpe||'—'}</td></tr>`));
+      });
+      wrap.appendChild(table);
+      card.appendChild(wrap);
+    } else {
+      card.appendChild(el(`<div class="log-entry"><h3>${e.title}</h3><div class="presc">${e.actualDuration||'—'} min${e.actualDistance?(' · '+e.actualDistance+' km'):''}</div></div>`));
+    }
+  });
+  if(s.log.extras && s.log.extras.length){
+    const extraWrap = el(`<div class="log-entry"><h3>Extras</h3></div>`);
+    s.log.extras.forEach(ex=>{
+      if(ex.name) extraWrap.appendChild(el(`<div class="footnote">${ex.name} — ${ex.sets}×${ex.reps}${ex.weight?(' @ '+ex.weight+'kg'):''}</div>`));
+    });
+    card.appendChild(extraWrap);
+  }
+  card.appendChild(el(`
+    <div class="log-entry">
+      <h3>Session feel</h3>
+      <div class="review-stat"><span>Energy</span><span>${'★'.repeat(s.log.subjective.energy)}${'☆'.repeat(5-s.log.subjective.energy)}</span></div>
+      <div class="review-stat"><span>Enjoyment</span><span>${'★'.repeat(s.log.subjective.enjoyment)}${'☆'.repeat(5-s.log.subjective.enjoyment)}</span></div>
+      <div class="review-stat"><span>Difficulty</span><span>${'★'.repeat(s.log.subjective.difficulty)}${'☆'.repeat(5-s.log.subjective.difficulty)}</span></div>
+      ${s.log.bodyweight ? `<div class="review-stat"><span>Bodyweight</span><span>${s.log.bodyweight} kg</span></div>` : ''}
+      ${s.log.notes ? `<div class="footnote" style="margin-top:8px;">"${s.log.notes}"</div>` : ''}
+    </div>
+  `));
+  root.appendChild(card);
+}
+
+/* ---- Analytics ---- */
+const CHART_COLORS = { power:'#C9A15C', strength:'#5B8AA6', hyper:'#8E7BC7', cond:'#7A8B6F', warn:'#C0554A', good:'#7FA876', muted:'#8B95A1', border:'#2A3138', text:'#E8ECEF' };
+
+function chartBaseOptions(extra){
+  return Object.assign({
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:CHART_COLORS.muted, font:{family:'Inter', size:11} } } },
+    scales:{
+      x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ color:CHART_COLORS.border } },
+      y:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ color:CHART_COLORS.border } }
+    }
+  }, extra||{});
+}
+
+function renderAnalytics(root){
+  // Days trained per week — last 8 weeks
+  const now = new Date();
+  const weekLabels = [], weekCounts = [];
+  for(let i=7;i>=0;i--){
+    const dow = now.getDay(); const diffToMonday = (dow===0?-6:1-dow);
+    const thisMonday = new Date(now); thisMonday.setDate(now.getDate()+diffToMonday-7*i); thisMonday.setHours(0,0,0,0);
+    const nextMonday = new Date(thisMonday); nextMonday.setDate(thisMonday.getDate()+7);
+    const inWeek = STATE.sessions.filter(s=>{ const d=new Date(s.date); return d>=thisMonday && d<nextMonday; });
+    const daysCount = new Set(inWeek.map(s=>new Date(s.date).toDateString())).size;
+    weekLabels.push(thisMonday.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+    weekCounts.push(daysCount);
+  }
+
+  const daysCard = el(`
+    <div class="card">
+      <div class="chart-title">Days trained per week (last 8 weeks)</div>
+      <div class="chart-wrap"><canvas id="chart-days"></canvas></div>
+    </div>
+  `);
+  root.appendChild(daysCard);
+  new Chart(daysCard.querySelector('#chart-days'), {
+    type:'bar',
+    data:{ labels:weekLabels, datasets:[{ label:'Days trained', data:weekCounts, backgroundColor:CHART_COLORS.power, borderRadius:4 }] },
+    options: chartBaseOptions({ scales:{ y:{ beginAtZero:true, max:7, ticks:{ color:CHART_COLORS.muted, stepSize:1 }, grid:{ color:CHART_COLORS.border } }, x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ display:false } } } })
+  });
+
+  // Subjective trend across all logged sessions
+  if(STATE.sessions.length){
+    const labels = STATE.sessions.map(s=>new Date(s.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+    const energyData = STATE.sessions.map(s=>s.log.subjective.energy);
+    const enjoyData = STATE.sessions.map(s=>s.log.subjective.enjoyment);
+    const diffData = STATE.sessions.map(s=>s.log.subjective.difficulty);
+    const subjCard = el(`
+      <div class="card">
+        <div class="chart-title">Session feel over time</div>
+        <div class="chart-wrap"><canvas id="chart-subjective"></canvas></div>
+      </div>
+    `);
+    root.appendChild(subjCard);
+    new Chart(subjCard.querySelector('#chart-subjective'), {
+      type:'line',
+      data:{ labels, datasets:[
+        { label:'Energy', data:energyData, borderColor:CHART_COLORS.power, backgroundColor:'transparent', tension:0.3 },
+        { label:'Enjoyment', data:enjoyData, borderColor:CHART_COLORS.good, backgroundColor:'transparent', tension:0.3 },
+        { label:'Difficulty', data:diffData, borderColor:CHART_COLORS.warn, backgroundColor:'transparent', tension:0.3 }
+      ]},
+      options: chartBaseOptions({ scales:{ y:{ min:0, max:5, ticks:{ color:CHART_COLORS.muted, stepSize:1 }, grid:{ color:CHART_COLORS.border } }, x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ display:false } } } })
+    });
+  }
+
+  // Per-lift performance trends
+  const dynamicLifts = Object.keys(STATE.trainingMax);
+  const liftCard = el(`
+    <div class="card">
+      <h2>Lift Performance</h2>
+      <div class="field analytics-select"><label>Lift</label>
+        <select id="analytics-lift">${dynamicLifts.map(l=>`<option value="${l}">${l}</option>`).join('')}</select>
+      </div>
+      <div id="lift-charts"></div>
+    </div>
+  `);
+  root.appendChild(liftCard);
+
+  function drawLiftCharts(lift){
+    const container = liftCard.querySelector('#lift-charts');
+    container.innerHTML = '';
+    const points = []; // {date, e1rm, volume, avgRpe}
+    STATE.sessions.forEach(s=>{
+      const entry = (s.log?.entries||[]).find(e=>e.kind==='lift' && e.lift===lift);
+      if(!entry) return;
+      let bestE1rm = 0, volume = 0, rpeSum = 0, rpeCount = 0;
+      (entry.sets||[]).forEach(set=>{
+        const w = Number(set.weight), r = Number(set.reps), rpe = Number(set.rpe);
+        if(w>0 && r>0){ volume += w*r; const e1 = estOneRepMax(w,r); if(e1>bestE1rm) bestE1rm = e1; }
+        if(set.rpe !== '' && !isNaN(rpe)){ rpeSum += rpe; rpeCount++; }
+      });
+      if(bestE1rm>0) points.push({ date:new Date(s.date), e1rm:Math.round(bestE1rm), volume:Math.round(volume), avgRpe: rpeCount? +(rpeSum/rpeCount).toFixed(1) : null });
+    });
+    if(points.length===0){
+      container.appendChild(el(`<div class="empty">No logged sets for ${lift} yet.</div>`));
+      return;
+    }
+    const labels = points.map(p=>p.date.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+
+    const e1rmWrap = el(`<div class="chart-title">Estimated 1RM (kg)</div><div class="chart-wrap"><canvas id="chart-e1rm"></canvas></div>`);
+    container.appendChild(e1rmWrap);
+    new Chart(container.querySelector('#chart-e1rm'), {
+      type:'line',
+      data:{ labels, datasets:[{ label:'Est. 1RM', data:points.map(p=>p.e1rm), borderColor:CHART_COLORS.strength, backgroundColor:'transparent', tension:0.3 }] },
+      options: chartBaseOptions({ plugins:{ legend:{ display:false } } })
+    });
+
+    const volWrap = el(`<div class="chart-title" style="margin-top:18px;">Session volume (kg × reps)</div><div class="chart-wrap"><canvas id="chart-volume"></canvas></div>`);
+    container.appendChild(volWrap);
+    new Chart(container.querySelector('#chart-volume'), {
+      type:'bar',
+      data:{ labels, datasets:[{ label:'Volume', data:points.map(p=>p.volume), backgroundColor:CHART_COLORS.hyper, borderRadius:4 }] },
+      options: chartBaseOptions({ plugins:{ legend:{ display:false } } })
+    });
+
+    if(points.some(p=>p.avgRpe!==null)){
+      const rpeWrap = el(`<div class="chart-title" style="margin-top:18px;">Average RPE</div><div class="chart-wrap"><canvas id="chart-rpe"></canvas></div>`);
+      container.appendChild(rpeWrap);
+      new Chart(container.querySelector('#chart-rpe'), {
+        type:'line',
+        data:{ labels, datasets:[{ label:'Avg RPE', data:points.map(p=>p.avgRpe), borderColor:CHART_COLORS.power, backgroundColor:'transparent', tension:0.3, spanGaps:true }] },
+        options: chartBaseOptions({ plugins:{ legend:{ display:false } }, scales:{ y:{ min:0, max:10, ticks:{ color:CHART_COLORS.muted }, grid:{ color:CHART_COLORS.border } }, x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ display:false } } } })
+      });
+    }
+  }
+  liftCard.querySelector('#analytics-lift').onchange = (e)=> drawLiftCharts(e.target.value);
+  if(dynamicLifts.length) drawLiftCharts(dynamicLifts[0]);
+  else liftCard.querySelector('#lift-charts').appendChild(el(`<div class="empty">No lifts in your Training Max database yet.</div>`));
 }
 
 /* ============================= INIT ============================= */
