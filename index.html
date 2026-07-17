@@ -100,6 +100,12 @@
   .block .presc{ font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--text); }
   .block .load{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--text); }
   .block .note{ color:var(--muted); font-size:12px; margin-top:4px; }
+  .plate-detail{ margin-top:6px; }
+  .plate-detail summary{ font-size:11.5px; color:var(--strength); cursor:pointer; list-style:none; }
+  .plate-detail summary::-webkit-details-marker{ display:none; }
+  .plate-detail summary::before{ content:'▸ '; }
+  .plate-detail[open] summary::before{ content:'▾ '; }
+  .plate-detail .footnote{ margin-top:4px; }
 
   .notice{ border-left:3px solid var(--warn); background:rgba(192,57,43,.07); padding:10px 12px; border-radius:0 6px 6px 0; font-size:13px; color:var(--text); margin-bottom:12px;}
   .notice.good{ border-left-color:var(--good); background:rgba(46,158,69,.08); }
@@ -143,17 +149,20 @@
   .ring-label{ text-align:center; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:9px; }
   .begin-btn{ width:100%; padding:17px; font-size:15px; margin-top:8px; }
 
-  .setrow{ display:flex; align-items:center; gap:6px; margin-bottom:7px; }
-  .setrow .setnum{ color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:center; width:18px; flex:0 0 18px; }
-  .setrow input{ flex:1 1 0; width:0; min-width:0; padding:9px 4px; font-size:13px; text-align:center; }
+  .setrow{ display:flex; align-items:center; gap:5px; margin-bottom:7px; }
+  .setrow .setnum{ color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:center; width:16px; flex:0 0 16px; }
+  .setrow input{ flex:1 1 0; width:0; min-width:0; padding:9px 3px; font-size:12.5px; text-align:center; }
   .set-remove{ background:transparent; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:0; }
-  .setrow .set-remove{ flex:0 0 20px; width:20px; padding:0; font-size:15px; }
+  .setrow .set-remove{ flex:0 0 18px; width:18px; padding:0; font-size:14px; }
+  .setrow .set-check{ flex:0 0 24px; width:24px; height:24px; padding:0; border-radius:50%; border:1.5px solid var(--border); background:var(--surface); color:transparent; font-size:13px; font-weight:700; cursor:pointer; }
+  .setrow .set-check.done{ background:var(--good); border-color:var(--good); color:#fff; }
 
-  .set-labels{ display:flex; gap:6px; margin-bottom:6px; }
-  .set-labels span{ font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; text-align:center; }
-  .set-labels span:first-child{ flex:0 0 18px; width:18px; }
-  .set-labels span:not(:first-child):not(:last-child){ flex:1 1 0; width:0; min-width:0; }
-  .set-labels span:last-child{ flex:0 0 20px; width:20px; }
+  .set-labels{ display:flex; gap:5px; margin-bottom:6px; }
+  .set-labels span{ font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; text-align:center; }
+  .set-labels span:nth-child(1){ flex:0 0 16px; width:16px; }
+  .set-labels span:nth-child(2), .set-labels span:nth-child(3), .set-labels span:nth-child(4){ flex:1 1 0; width:0; min-width:0; }
+  .set-labels span:nth-child(5){ flex:0 0 24px; width:24px; }
+  .set-labels span:nth-child(6){ flex:0 0 18px; width:18px; }
   .addset-btn{ background:transparent; border:1px dashed var(--border); color:var(--muted); padding:7px 12px; font-size:11.5px; width:100%; margin-top:4px; }
   .log-entry{ background:var(--surface2); border-radius:12px; padding:14px; margin-bottom:12px; }
   .log-entry h3{ font-size:14px; margin-bottom:10px; text-transform:none; font-family:'Inter',sans-serif; font-weight:600;}
@@ -362,6 +371,38 @@ let SELECTED_SESSION_ID = null;
 let SETTINGS_SUBTAB = null;
 let TEMPLATE_DAY_INDEX = 0;
 let HOME_PERIOD = 'week';
+let LAST_TM_SUGGESTIONS = [];
+let REST_SECONDS_LEFT = 0;
+let REST_LABEL = '';
+let REST_TIMER_HANDLE = null;
+
+function restSecondsForTag(tag){
+  if(tag==='power') return 90;
+  if(tag==='strength') return 150;
+  if(tag==='hyper') return 60;
+  return 90;
+}
+function formatTime(s){
+  s = Math.max(Math.round(s),0);
+  const m = Math.floor(s/60), sec = s%60;
+  return `${m}:${sec.toString().padStart(2,'0')}`;
+}
+function clearRestTimer(){
+  if(REST_TIMER_HANDLE){ clearInterval(REST_TIMER_HANDLE); REST_TIMER_HANDLE=null; }
+  REST_SECONDS_LEFT = 0;
+}
+function startRestTimer(seconds, label){
+  clearRestTimer();
+  REST_SECONDS_LEFT = seconds;
+  REST_LABEL = label;
+  REST_TIMER_HANDLE = setInterval(()=>{
+    REST_SECONDS_LEFT--;
+    const el2 = document.getElementById('rest-timer-time');
+    if(el2) el2.textContent = formatTime(REST_SECONDS_LEFT);
+    if(REST_SECONDS_LEFT<=0){ clearRestTimer(); render(); }
+  }, 1000);
+  render();
+}
 
 function defaultState(){
   return {
@@ -370,6 +411,7 @@ function defaultState(){
     liftTypes: {...LIFT_TYPE},
     exerciseBank: JSON.parse(JSON.stringify(EXERCISE_BANK)),
     dayTemplates: DEFAULT_DAY_TEMPLATES.map(d=>({...d})),
+    units: 'kg',
     sessions: [],
     reviews: []
   };
@@ -380,9 +422,9 @@ async function loadState(){
     const raw = localStorage.getItem('aa-state');
     if(raw){
       STATE = JSON.parse(raw);
-      // migrate older saves that predate editable exercise bank / lift types
       if(!STATE.exerciseBank) STATE.exerciseBank = JSON.parse(JSON.stringify(EXERCISE_BANK));
       if(!STATE.liftTypes) STATE.liftTypes = {...LIFT_TYPE};
+      if(!STATE.units) STATE.units = 'kg';
       return;
     }
   }catch(e){ /* no existing key, or storage unavailable */ }
@@ -398,6 +440,28 @@ async function saveState(){
 
 function roundLoad(v){ return Math.round(v/2.5)*2.5; }
 function estOneRepMax(weight, reps){ return weight*(1+reps/30); }
+
+// All weight is stored internally in kg. These helpers convert only at the display/input boundary.
+function toDisplayWeight(kg){
+  if(kg===''||kg===null||kg===undefined||isNaN(Number(kg))) return kg;
+  return STATE.units==='lb' ? Math.round(Number(kg)*2.20462*10)/10 : Math.round(Number(kg)*10)/10;
+}
+function fromDisplayWeight(val){
+  if(val===''||val===null||val===undefined||isNaN(Number(val))) return val;
+  return STATE.units==='lb' ? Number(val)/2.20462 : Number(val);
+}
+function weightUnitLabel(){ return STATE.units==='lb' ? 'lb' : 'kg'; }
+
+function calcPlates(totalDisplayLoad){
+  const bar = STATE.units==='lb' ? 45 : 20;
+  const plateSet = STATE.units==='lb' ? [45,35,25,10,5,2.5] : [25,20,15,10,5,2.5,1.25];
+  let perSide = Math.max((totalDisplayLoad - bar)/2, 0);
+  const used = [];
+  plateSet.forEach(p=>{
+    while(perSide >= p - 0.001){ used.push(p); perSide -= p; }
+  });
+  return { bar, plates: used, remainder: Math.max(perSide,0) };
+}
 
 function fatigueScore(input){
   let s = 0;
@@ -789,6 +853,20 @@ function renderBackup(root){
 /* ---- Settings (dropdown menu -> sub-pages) ---- */
 function renderSettings(root){
   if(SETTINGS_SUBTAB === null){
+    const unitsCard = el(`
+      <div class="card">
+        <h2>Units</h2>
+        <div class="chipset">
+          <div class="chip unit-chip ${STATE.units==='kg'?'selected':''}" data-unit="kg">Kilograms</div>
+          <div class="chip unit-chip ${STATE.units==='lb'?'selected':''}" data-unit="lb">Pounds</div>
+        </div>
+      </div>
+    `);
+    unitsCard.querySelectorAll('.unit-chip').forEach(chip=>{
+      chip.onclick = async ()=>{ STATE.units = chip.dataset.unit; await saveState(); render(); };
+    });
+    root.appendChild(unitsCard);
+
     const items = [
       ['profile','Profile','Athlete goals & training identity'],
       ['exercises','Exercise Bank','Add or remove movements'],
@@ -827,8 +905,8 @@ function renderProfile(root){
     <div class="card">
       <h2>Athlete Profile</h2>
       <div class="row">
-        <div class="field"><label>Current weight (kg)</label><input id="pf-cw" type="number" step="0.1" value="${p.currentWeight}"></div>
-        <div class="field"><label>Target weight (kg)</label><input id="pf-tw" type="number" step="0.1" value="${p.targetWeight}"></div>
+        <div class="field"><label>Current weight (${weightUnitLabel()})</label><input id="pf-cw" type="number" step="0.1" value="${toDisplayWeight(p.currentWeight)}"></div>
+        <div class="field"><label>Target weight (${weightUnitLabel()})</label><input id="pf-tw" type="number" step="0.1" value="${toDisplayWeight(p.targetWeight)}"></div>
         <div class="field"><label>Body fat goal</label><input id="pf-bf" type="text" value="${p.bodyFatGoal}" placeholder="e.g. 14%"></div>
         <div class="field"><label>VO₂max goal</label><input id="pf-vo2" type="number" value="${p.vo2Goal}"></div>
       </div>
@@ -839,14 +917,42 @@ function renderProfile(root){
   root.appendChild(card);
   card.querySelector('#pf-save').onclick = async ()=>{
     STATE.profile = {
-      currentWeight: Number(card.querySelector('#pf-cw').value),
-      targetWeight: Number(card.querySelector('#pf-tw').value),
+      currentWeight: fromDisplayWeight(Number(card.querySelector('#pf-cw').value)),
+      targetWeight: fromDisplayWeight(Number(card.querySelector('#pf-tw').value)),
       bodyFatGoal: card.querySelector('#pf-bf').value,
       vo2Goal: Number(card.querySelector('#pf-vo2').value),
       identity: card.querySelector('#pf-id').value
     };
     await saveState(); render();
   };
+
+  // Goal progress — driven by actual logged bodyweight, not just the static profile fields
+  const loggedWeights = STATE.sessions
+    .filter(s => s.log && s.log.bodyweight !== '' && s.log.bodyweight !== undefined && s.log.bodyweight !== null)
+    .map(s => ({ date: new Date(s.date), weight: Number(s.log.bodyweight) }));
+  const latest = loggedWeights.length ? loggedWeights[loggedWeights.length-1] : null;
+  const progressCard = el(`<div class="card"><h2>Goal Progress</h2></div>`);
+  if(latest){
+    const delta = latest.weight - p.targetWeight;
+    const dir = delta > 0.1 ? `${toDisplayWeight(delta)} ${weightUnitLabel()} to lose` : delta < -0.1 ? `${toDisplayWeight(Math.abs(delta))} ${weightUnitLabel()} to gain` : 'at target';
+    progressCard.appendChild(el(`
+      <div class="review-stat"><span>Latest logged weight</span><span>${toDisplayWeight(latest.weight)} ${weightUnitLabel()} (${latest.date.toLocaleDateString()})</span></div>
+      <div class="review-stat"><span>Target weight</span><span>${toDisplayWeight(p.targetWeight)} ${weightUnitLabel()}</span></div>
+      <div class="review-stat"><span>Remaining</span><span>${dir}</span></div>
+    `));
+    if(loggedWeights.length >= 2){
+      const first = loggedWeights[0];
+      const trendDelta = latest.weight - first.weight;
+      progressCard.appendChild(el(`<div class="footnote" style="margin-top:8px;">Since your first logged weigh-in (${first.date.toLocaleDateString()}): ${trendDelta<=0?'↓':'↑'} ${toDisplayWeight(Math.abs(trendDelta))} ${weightUnitLabel()}</div>`));
+    }
+  } else {
+    progressCard.appendChild(el(`<div class="empty">No bodyweight logged yet — enter it on the logging screen after a session to start tracking progress toward your target.</div>`));
+  }
+  if(p.bodyFatGoal){
+    progressCard.appendChild(el(`<div class="footnote" style="margin-top:8px;">Body fat goal: ${p.bodyFatGoal} — not currently measured by any logged metric, so no trend to show here.</div>`));
+  }
+  progressCard.appendChild(el(`<div class="footnote" style="margin-top:4px;">VO₂max goal: ~${p.vo2Goal} — the app doesn't currently capture a VO₂ reading, so this is a reference target only. Your Norwegian 4×4 / VO₂ session frequency in Analytics is the closest proxy right now.</div>`));
+  root.appendChild(progressCard);
 }
 
 /* ---- Exercise bank (editable) ---- */
@@ -885,7 +991,7 @@ function renderExercises(root){
 /* ---- Training maxes ---- */
 function renderMaxes(root){
   const card = el(`<div class="card"><h2>Training Max Database</h2></div>`);
-  const table = el(`<table><thead><tr><th>Lift</th><th>Type</th><th>Training Max (kg)</th><th></th></tr></thead><tbody></tbody></table>`);
+  const table = el(`<table><thead><tr><th>Lift</th><th>Type</th><th>Training Max (${weightUnitLabel()})</th><th></th></tr></thead><tbody></tbody></table>`);
   const tbody = table.querySelector('tbody');
   const TYPE_LABEL = {oly:'Olympic', squat:'Squat', press:'Press', pull:'Pull'};
   Object.keys(STATE.trainingMax).forEach(lift=>{
@@ -893,7 +999,7 @@ function renderMaxes(root){
       <tr>
         <td>${lift}</td>
         <td>${TYPE_LABEL[STATE.liftTypes[lift]] || '—'}</td>
-        <td><input class="num-input" type="number" step="0.5" value="${STATE.trainingMax[lift]}" data-lift="${lift}"></td>
+        <td><input class="num-input" type="number" step="0.5" value="${toDisplayWeight(STATE.trainingMax[lift])}" data-lift="${lift}"></td>
         <td><button class="set-remove" data-remove-lift="${lift}" title="Remove lift">✕</button></td>
       </tr>
     `);
@@ -911,7 +1017,7 @@ function renderMaxes(root){
   card.appendChild(table);
   const saveBtn = el(`<button style="margin-top:12px;">Save training maxes</button>`);
   saveBtn.onclick = async ()=>{
-    table.querySelectorAll('input[data-lift]').forEach(inp=>{ STATE.trainingMax[inp.dataset.lift] = Number(inp.value); });
+    table.querySelectorAll('input[data-lift]').forEach(inp=>{ STATE.trainingMax[inp.dataset.lift] = fromDisplayWeight(Number(inp.value)); });
     await saveState(); render();
   };
   card.appendChild(saveBtn);
@@ -927,7 +1033,7 @@ function renderMaxes(root){
           <option value="pull">Pull pattern</option>
         </select>
       </div>
-      <div class="field"><label>Starting max (kg)</label><input id="new-lift-max" type="number" step="0.5" value="60"></div>
+      <div class="field"><label>Starting max (${weightUnitLabel()})</label><input id="new-lift-max" type="number" step="0.5" value="${toDisplayWeight(60)}"></div>
     </div>
   `);
   card.appendChild(addWrap);
@@ -935,7 +1041,7 @@ function renderMaxes(root){
   addBtn.onclick = async ()=>{
     const name = addWrap.querySelector('#new-lift-name').value.trim();
     const type = addWrap.querySelector('#new-lift-type').value;
-    const max = Number(addWrap.querySelector('#new-lift-max').value) || 0;
+    const max = fromDisplayWeight(Number(addWrap.querySelector('#new-lift-max').value)) || 0;
     if(!name || STATE.trainingMax[name] !== undefined) return;
     STATE.trainingMax[name] = max;
     STATE.liftTypes[name] = type;
@@ -1034,6 +1140,8 @@ function renderTemplates(root){
 function renderHome(root){
   const stats = computeTrainingStats(HOME_PERIOD);
   const daysPct = stats.totalDaysInPeriod>0 ? Math.min(100, Math.round((stats.daysTrained/stats.totalDaysInPeriod)*100)) : 0;
+  const nextDayNum = suggestedNextDay();
+  const nextDayT = STATE.dayTemplates.find(d=>d.day===nextDayNum);
 
   const card = el(`
     <div class="card" style="background:linear-gradient(160deg, var(--surface2), var(--surface));">
@@ -1049,7 +1157,7 @@ function renderHome(root){
           <div class="ring-label">Days trained</div>
         </div>
         <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(100, 'var(--strength)')}<div class="ring-value" style="flex-direction:column; gap:1px;"><span style="font-size:16px; font-weight:700;">${formatCompact(stats.weightLifted)}</span><span style="font-size:8.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">kg lifted</span></div></div>
+          <div class="ring-wrap">${ringSVG(100, 'var(--strength)')}<div class="ring-value" style="flex-direction:column; gap:1px;"><span style="font-size:16px; font-weight:700;">${formatCompact(toDisplayWeight(stats.weightLifted))}</span><span style="font-size:8.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">${weightUnitLabel()} lifted</span></div></div>
           <div class="ring-label">Weight lifted</div>
         </div>
         <div class="ring-col">
@@ -1063,6 +1171,9 @@ function renderHome(root){
     chip.onclick = ()=>{ HOME_PERIOD = chip.dataset.period; render(); };
   });
   root.appendChild(card);
+  if(nextDayT){
+    root.appendChild(el(`<div class="footnote" style="text-align:center; margin-bottom:10px;">Next up: Day ${nextDayT.day} — ${nextDayT.name}</div>`));
+  }
   const beginBtn = el(`<button class="begin-btn">Begin Training</button>`);
   beginBtn.onclick = ()=>{ ACTIVE_TAB='today'; render(); };
   root.appendChild(beginBtn);
@@ -1080,6 +1191,38 @@ function renderToday(root){
   if(LAST_REVIEW_TO_SHOW){
     root.appendChild(renderReviewCard(LAST_REVIEW_TO_SHOW));
   }
+  if(LAST_TM_SUGGESTIONS.length){
+    const card = el(`<div class="card"><h2>Training Max Suggestions</h2><div class="footnote" style="margin-bottom:10px;">Your last 3 logged sessions on these lifts have all exceeded the current training max — the plan can adapt to match.</div></div>`);
+    LAST_TM_SUGGESTIONS.forEach((sug, idx)=>{
+      const row = el(`
+        <div class="review-stat">
+          <span>${sug.lift}: ${toDisplayWeight(sug.currentTM)} → ${toDisplayWeight(sug.newTM)} ${weightUnitLabel()}</span>
+        </div>
+      `);
+      const actions = el(`<div class="row" style="margin-top:6px; margin-bottom:10px;"></div>`);
+      const updateBtn = el(`<button class="secondary">Update</button>`);
+      updateBtn.onclick = async ()=>{
+        STATE.trainingMax[sug.lift] = sug.newTM;
+        LAST_TM_SUGGESTIONS.splice(idx,1);
+        await saveState(); render();
+      };
+      const dismissBtn = el(`<button class="ghost">Dismiss</button>`);
+      dismissBtn.onclick = ()=>{ LAST_TM_SUGGESTIONS.splice(idx,1); render(); };
+      actions.appendChild(updateBtn); actions.appendChild(dismissBtn);
+      card.appendChild(row); card.appendChild(actions);
+    });
+    root.appendChild(card);
+  }
+}
+
+function suggestedNextDay(){
+  if(!STATE.dayTemplates.length) return null;
+  if(STATE.sessions.length===0) return STATE.dayTemplates[0].day;
+  const last = STATE.sessions[STATE.sessions.length-1];
+  const idx = STATE.dayTemplates.findIndex(d=>d.day===last.day);
+  if(idx===-1) return STATE.dayTemplates[0].day;
+  const nextIdx = (idx+1) % STATE.dayTemplates.length;
+  return STATE.dayTemplates[nextIdx].day;
 }
 
 function renderTodayInput(root){
@@ -1088,7 +1231,7 @@ function renderTodayInput(root){
       <h2>Before You Train</h2>
       <div class="row">
         <div class="field"><label>Training day</label>
-          <select id="in-day">${STATE.dayTemplates.map(d=>`<option value="${d.day}">Day ${d.day} — ${d.name}</option>`).join('')}</select>
+          <select id="in-day">${STATE.dayTemplates.map(d=>`<option value="${d.day}" ${d.day===suggestedNextDay()?'selected':''}>Day ${d.day} — ${d.name}</option>`).join('')}</select>
         </div>
         <div class="field"><label>Time available</label>
           <select id="in-time">${TIME_OPTIONS.map(t=>`<option value="${t}" ${t===45?'selected':''}>${t} min${t===90?'+':''}</option>`).join('')}</select>
@@ -1166,12 +1309,23 @@ function renderWorkoutOutput(root, compact){
     </div>
   `);
   w.blocks.forEach(b=>{
+    const displayLoad = b.load ? toDisplayWeight(b.load) : null;
+    let plateHtml = '';
+    if(displayLoad){
+      const pc = calcPlates(displayLoad);
+      plateHtml = `
+        <details class="plate-detail">
+          <summary>Plate breakdown</summary>
+          <div class="footnote">Bar: ${pc.bar}${weightUnitLabel()} + ${pc.plates.length ? pc.plates.join(' + ')+' per side' : 'no plates needed'}${pc.remainder>0.05?` (closest with standard plates — ${pc.remainder.toFixed(1)}${weightUnitLabel()} short per side)`:''}</div>
+        </details>`;
+    }
     const block = el(`
       <div class="block">
         <span class="tag ${tagClass(b.tag)}">${b.kind}</span>
         <h3>${b.title}</h3>
         <div class="presc">${b.prescription}${b.pctLabel?` @ ${b.pctLabel}`:''}</div>
-        ${b.load ? `<div class="load">${b.load} kg</div>` : ''}
+        ${displayLoad ? `<div class="load">${displayLoad} ${weightUnitLabel()}</div>` : ''}
+        ${plateHtml}
         ${b.note ? `<div class="note">${b.note}</div>` : ''}
       </div>
     `);
@@ -1201,8 +1355,8 @@ function buildLogDraft(w){
     const setCount = b.rawSets || 3;
     const setReps = (typeof b.rawReps === 'number') ? b.rawReps : '';
     const sets = [];
-    for(let i=0;i<setCount;i++) sets.push({ weight: b.load || '', reps: setReps, rpe:'' });
-    return { kind:'lift', title:b.title, lift:b.lift||null, sets };
+    for(let i=0;i<setCount;i++) sets.push({ weight: b.load || '', reps: setReps, rpe:'', completed:false });
+    return { kind:'lift', title:b.title, lift:b.lift||null, tag:b.tag, restSeconds: restSecondsForTag(b.tag), sets };
   });
   w.blocks.filter(b=>b.kind==='conditioning' || b.kind==='optional').forEach(b=>{
     entries.push({kind:'conditioning', title:b.title, actualDuration:'', actualDistance:''});
@@ -1214,7 +1368,9 @@ function buildLogDraft(w){
 function syncLogDraftFromDOM(card){
   card.querySelectorAll('[data-entry][data-set]').forEach(inp=>{
     const ei = Number(inp.dataset.entry), si = Number(inp.dataset.set), f = inp.dataset.f;
-    if(LOG_DRAFT.entries[ei] && LOG_DRAFT.entries[ei].sets[si]) LOG_DRAFT.entries[ei].sets[si][f] = inp.value;
+    if(LOG_DRAFT.entries[ei] && LOG_DRAFT.entries[ei].sets[si]){
+      LOG_DRAFT.entries[ei].sets[si][f] = f==='weight' ? fromDisplayWeight(inp.value) : inp.value;
+    }
   });
   card.querySelectorAll('[data-cond]').forEach(inp=>{
     const ei = Number(inp.dataset.cond), f = inp.dataset.f;
@@ -1222,31 +1378,54 @@ function syncLogDraftFromDOM(card){
   });
   card.querySelectorAll('[data-extra]').forEach(inp=>{
     const xi = Number(inp.dataset.extra), f = inp.dataset.f;
-    if(LOG_DRAFT.extras[xi]) LOG_DRAFT.extras[xi][f] = inp.value;
+    if(LOG_DRAFT.extras[xi]) LOG_DRAFT.extras[xi][f] = f==='weight' ? fromDisplayWeight(inp.value) : inp.value;
   });
-  const bw = card.querySelector('#log-bw'); if(bw) LOG_DRAFT.bodyweight = bw.value;
+  const bw = card.querySelector('#log-bw'); if(bw) LOG_DRAFT.bodyweight = fromDisplayWeight(bw.value);
   const notes = card.querySelector('#log-notes'); if(notes) LOG_DRAFT.notes = notes.value;
 }
 
 function renderLoggingForm(root){
+  if(REST_SECONDS_LEFT > 0){
+    const banner = el(`
+      <div class="card" style="border-color:var(--power); display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <div class="footnote" style="margin:0;">Resting — ${REST_LABEL}</div>
+          <div class="mono" id="rest-timer-time" style="font-size:26px; font-weight:700; color:var(--power);">${formatTime(REST_SECONDS_LEFT)}</div>
+        </div>
+        <button class="secondary" id="skip-rest">Skip</button>
+      </div>
+    `);
+    banner.querySelector('#skip-rest').onclick = ()=>{ clearRestTimer(); render(); };
+    root.appendChild(banner);
+  }
+
   const card = el(`<div class="card"><h2>Log This Session</h2></div>`);
 
   LOG_DRAFT.entries.forEach((e,ei)=>{
     if(e.kind==='lift'){
-      const entryWrap = el(`<div class="log-entry"><h3>${e.title}</h3></div>`);
+      const doneCount = e.sets.filter(s=>s.completed).length;
+      const entryWrap = el(`<div class="log-entry"><h3>${e.title} <span class="footnote" style="display:inline;">— ${doneCount}/${e.sets.length} sets done</span></h3></div>`);
       entryWrap.appendChild(el(`
-        <div class="set-labels"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span>RPE</span><span></span></div>
+        <div class="set-labels"><span>Set</span><span>Weight (${weightUnitLabel()})</span><span>Reps</span><span>RPE</span><span></span><span></span></div>
       `));
       e.sets.forEach((s,si)=>{
         const row = el(`
           <div class="setrow">
             <span class="setnum">${si+1}</span>
-            <input type="number" step="0.5" value="${s.weight}" data-entry="${ei}" data-set="${si}" data-f="weight" placeholder="kg">
+            <input type="number" step="0.5" value="${toDisplayWeight(s.weight)}" data-entry="${ei}" data-set="${si}" data-f="weight" placeholder="${weightUnitLabel()}">
             <input type="number" value="${s.reps}" data-entry="${ei}" data-set="${si}" data-f="reps" placeholder="reps">
             <input type="number" step="0.5" min="1" max="10" value="${s.rpe}" data-entry="${ei}" data-set="${si}" data-f="rpe" placeholder="–">
+            <button class="set-check ${s.completed?'done':''}" title="Mark set complete">${s.completed?'✓':''}</button>
             <button class="set-remove" title="Remove set">✕</button>
           </div>
         `);
+        row.querySelector('.set-check').onclick = ()=>{
+          syncLogDraftFromDOM(card);
+          const nowCompleted = !LOG_DRAFT.entries[ei].sets[si].completed;
+          LOG_DRAFT.entries[ei].sets[si].completed = nowCompleted;
+          if(nowCompleted) startRestTimer(e.restSeconds, e.title);
+          else render();
+        };
         row.querySelector('.set-remove').onclick = ()=>{
           syncLogDraftFromDOM(card);
           LOG_DRAFT.entries[ei].sets.splice(si,1);
@@ -1258,7 +1437,7 @@ function renderLoggingForm(root){
       addSetBtn.onclick = ()=>{
         syncLogDraftFromDOM(card);
         const last = LOG_DRAFT.entries[ei].sets[LOG_DRAFT.entries[ei].sets.length-1];
-        LOG_DRAFT.entries[ei].sets.push({weight: last?last.weight:'', reps: last?last.reps:'', rpe:''});
+        LOG_DRAFT.entries[ei].sets.push({weight: last?last.weight:'', reps: last?last.reps:'', rpe:'', completed:false});
         render();
       };
       entryWrap.appendChild(addSetBtn);
@@ -1297,7 +1476,7 @@ function renderLoggingForm(root){
         <div class="row">
           <div class="field"><label>Sets</label><input type="number" data-extra="${xi}" data-f="sets" value="${ex.sets}"></div>
           <div class="field"><label>Reps</label><input type="number" data-extra="${xi}" data-f="reps" value="${ex.reps}"></div>
-          <div class="field"><label>Weight (kg, optional)</label><input type="number" step="0.5" data-extra="${xi}" data-f="weight" value="${ex.weight}"></div>
+          <div class="field"><label>Weight (${weightUnitLabel()}, optional)</label><input type="number" step="0.5" data-extra="${xi}" data-f="weight" value="${toDisplayWeight(ex.weight)}"></div>
         </div>
       </div>
     `);
@@ -1317,7 +1496,7 @@ function renderLoggingForm(root){
   extraSection.appendChild(addExtraBtn);
   card.appendChild(extraSection);
 
-  card.appendChild(el(`<div class="field" style="margin-top:4px;"><label>Bodyweight today (optional, kg)</label><input id="log-bw" type="number" step="0.1" value="${LOG_DRAFT.bodyweight}"></div>`));
+  card.appendChild(el(`<div class="field" style="margin-top:4px;"><label>Bodyweight today (optional, ${weightUnitLabel()})</label><input id="log-bw" type="number" step="0.1" value="${toDisplayWeight(LOG_DRAFT.bodyweight)}"></div>`));
 
   ['energy','enjoyment','difficulty'].forEach(dim=>{
     const wrap = el(`<div class="field"><label>${dim}</label><div class="stars" data-dim="${dim}"></div></div>`);
@@ -1335,6 +1514,7 @@ function renderLoggingForm(root){
   const saveBtn = el(`<button>Save session</button>`);
   saveBtn.onclick = async ()=>{
     syncLogDraftFromDOM(card);
+    clearRestTimer();
     await commitSession();
   };
   const cancelBtn = el(`<button class="ghost">Cancel</button>`);
@@ -1343,6 +1523,32 @@ function renderLoggingForm(root){
   row.appendChild(saveBtn); row.appendChild(cancelBtn);
   card.appendChild(row);
   root.appendChild(card);
+}
+
+function computeTrainingMaxSuggestions(){
+  const suggestions = [];
+  Object.keys(STATE.trainingMax).forEach(lift=>{
+    const pts = [];
+    STATE.sessions.forEach(s=>{
+      const entry = (s.log?.entries||[]).find(e=>e.kind==='lift' && e.lift===lift);
+      if(!entry) return;
+      let best = 0;
+      (entry.sets||[]).forEach(set=>{
+        const w = Number(set.weight), r = Number(set.reps);
+        if(w>0 && r>0){ const e1 = estOneRepMax(w,r); if(e1>best) best = e1; }
+      });
+      if(best>0) pts.push(best);
+    });
+    if(pts.length < 3) return;
+    const recent = pts.slice(-3);
+    const currentTM = STATE.trainingMax[lift];
+    const allAboveTM = recent.every(v => v > currentTM*1.02);
+    if(allAboveTM){
+      const newTM = roundLoad(recent[recent.length-1]);
+      if(newTM > currentTM) suggestions.push({ lift, currentTM, newTM });
+    }
+  });
+  return suggestions;
 }
 
 async function commitSession(){
@@ -1363,6 +1569,7 @@ async function commitSession(){
     STATE.reviews.push(review);
     reviewToShow = review;
   }
+  LAST_TM_SUGGESTIONS = computeTrainingMaxSuggestions();
   await saveState();
   TODAY_WORKOUT = null; LOG_DRAFT = null; TODAY_INPUT = null;
   LAST_REVIEW_TO_SHOW = reviewToShow;
@@ -1378,7 +1585,7 @@ function renderReviewCard(review){
   return el(`
     <div class="card">
       <h2>Rotation Review — ${review.sessionCount} sessions</h2>
-      <div class="review-stat"><span>Bodyweight trend</span><span>${review.weightDelta===null?'no data':(review.weightDelta<=0?'↓ ':'↑ ')+Math.abs(review.weightDelta).toFixed(1)+' kg'}</span></div>
+      <div class="review-stat"><span>Bodyweight trend</span><span>${review.weightDelta===null?'no data':(review.weightDelta<=0?'↓ ':'↑ ')+toDisplayWeight(Math.abs(review.weightDelta))+' '+weightUnitLabel()}</span></div>
       <div class="review-stat"><span>Strength</span><span>${review.strengthStatus}</span></div>
       <div class="review-stat"><span>Sleep</span><span>${trendWord(review.sleepTrendDir,'up')}</span></div>
       <div class="review-stat"><span>HRV</span><span>${review.hrvStatus}</span></div>
@@ -1435,7 +1642,7 @@ function renderSessionDetail(root){
       const table = el(`<table><thead><tr><th>Set</th><th>Weight</th><th>Reps</th><th>RPE</th></tr></thead><tbody></tbody></table>`);
       const tbody = table.querySelector('tbody');
       e.sets.forEach((set,i)=>{
-        tbody.appendChild(el(`<tr><td>${i+1}</td><td>${set.weight||'—'} kg</td><td>${set.reps||'—'}</td><td>${set.rpe||'—'}</td></tr>`));
+        tbody.appendChild(el(`<tr><td>${i+1}</td><td>${set.weight?toDisplayWeight(set.weight):'—'} ${weightUnitLabel()}</td><td>${set.reps||'—'}</td><td>${set.rpe||'—'}</td></tr>`));
       });
       wrap.appendChild(table);
       card.appendChild(wrap);
@@ -1446,7 +1653,7 @@ function renderSessionDetail(root){
   if(s.log.extras && s.log.extras.length){
     const extraWrap = el(`<div class="log-entry"><h3>Extras</h3></div>`);
     s.log.extras.forEach(ex=>{
-      if(ex.name) extraWrap.appendChild(el(`<div class="footnote">${ex.name} — ${ex.sets}×${ex.reps}${ex.weight?(' @ '+ex.weight+'kg'):''}</div>`));
+      if(ex.name) extraWrap.appendChild(el(`<div class="footnote">${ex.name} — ${ex.sets}×${ex.reps}${ex.weight?(' @ '+toDisplayWeight(ex.weight)+weightUnitLabel()):''}</div>`));
     });
     card.appendChild(extraWrap);
   }
@@ -1456,7 +1663,7 @@ function renderSessionDetail(root){
       <div class="review-stat"><span>Energy</span><span>${'★'.repeat(s.log.subjective.energy)}${'☆'.repeat(5-s.log.subjective.energy)}</span></div>
       <div class="review-stat"><span>Enjoyment</span><span>${'★'.repeat(s.log.subjective.enjoyment)}${'☆'.repeat(5-s.log.subjective.enjoyment)}</span></div>
       <div class="review-stat"><span>Difficulty</span><span>${'★'.repeat(s.log.subjective.difficulty)}${'☆'.repeat(5-s.log.subjective.difficulty)}</span></div>
-      ${s.log.bodyweight ? `<div class="review-stat"><span>Bodyweight</span><span>${s.log.bodyweight} kg</span></div>` : ''}
+      ${s.log.bodyweight ? `<div class="review-stat"><span>Bodyweight</span><span>${toDisplayWeight(s.log.bodyweight)} ${weightUnitLabel()}</span></div>` : ''}
       ${s.log.notes ? `<div class="footnote" style="margin-top:8px;">"${s.log.notes}"</div>` : ''}
     </div>
   `));
@@ -1554,7 +1761,7 @@ function renderAnalytics(root){
         if(w>0 && r>0){ volume += w*r; const e1 = estOneRepMax(w,r); if(e1>bestE1rm) bestE1rm = e1; }
         if(set.rpe !== '' && !isNaN(rpe)){ rpeSum += rpe; rpeCount++; }
       });
-      if(bestE1rm>0) points.push({ date:new Date(s.date), e1rm:Math.round(bestE1rm), volume:Math.round(volume), avgRpe: rpeCount? +(rpeSum/rpeCount).toFixed(1) : null });
+      if(bestE1rm>0) points.push({ date:new Date(s.date), e1rm: toDisplayWeight(bestE1rm), volume: toDisplayWeight(volume), avgRpe: rpeCount? +(rpeSum/rpeCount).toFixed(1) : null });
     });
     if(points.length===0){
       container.appendChild(el(`<div class="empty">No logged sets for ${lift} yet.</div>`));
@@ -1562,7 +1769,7 @@ function renderAnalytics(root){
     }
     const labels = points.map(p=>p.date.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
 
-    const e1rmWrap = el(`<div class="chart-title">Estimated 1RM (kg)</div><div class="chart-wrap"><canvas id="chart-e1rm"></canvas></div>`);
+    const e1rmWrap = el(`<div class="chart-title">Estimated 1RM (${weightUnitLabel()})</div><div class="chart-wrap"><canvas id="chart-e1rm"></canvas></div>`);
     container.appendChild(e1rmWrap);
     new Chart(container.querySelector('#chart-e1rm'), {
       type:'line',
@@ -1570,7 +1777,7 @@ function renderAnalytics(root){
       options: chartBaseOptions({ plugins:{ legend:{ display:false } } })
     });
 
-    const volWrap = el(`<div class="chart-title" style="margin-top:18px;">Session volume (kg × reps)</div><div class="chart-wrap"><canvas id="chart-volume"></canvas></div>`);
+    const volWrap = el(`<div class="chart-title" style="margin-top:18px;">Session volume (${weightUnitLabel()} × reps)</div><div class="chart-wrap"><canvas id="chart-volume"></canvas></div>`);
     container.appendChild(volWrap);
     new Chart(container.querySelector('#chart-volume'), {
       type:'bar',
