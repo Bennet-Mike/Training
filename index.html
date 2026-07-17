@@ -7,35 +7,38 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#12151A">
+<meta name="theme-color" content="#DCEBF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Adaptive Athlete">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <style>
   :root{
-    --bg:#12151A;
-    --surface:#1B2027;
-    --surface2:#20262E;
-    --border:#2A3138;
-    --text:#E8ECEF;
-    --muted:#8B95A1;
-    --power:#C9A15C;      /* brass — power/explosive work */
-    --strength:#5B8AA6;   /* oxidized steel — strength work */
-    --hyper:#8E7BC7;      /* violet — hypertrophy/accessory */
-    --cond:#7A8B6F;       /* moss — conditioning/recovery */
-    --warn:#C0554A;       /* rust — fatigue/soreness flags */
-    --good:#7FA876;
+    --bg:#DCEBF7;
+    --surface:#FFFFFF;
+    --surface2:#F1F5F9;
+    --border:#E1E8EF;
+    --text:#1E293B;
+    --muted:#64748B;
+    --ink:#1B2430;
+    --power:#B8863A;      /* brass — power/explosive work */
+    --strength:#3B6E91;   /* steel — strength work */
+    --hyper:#7C5CBF;      /* violet — hypertrophy/accessory */
+    --cond:#4F7A52;       /* moss — conditioning/recovery */
+    --warn:#C0392B;       /* rust — fatigue/soreness flags */
+    --good:#2E9E45;
   }
   *{box-sizing:border-box;}
   html{ height:100%; }
   body{
-    margin:0; background:var(--bg); color:var(--text);
+    margin:0; color:var(--text);
+    background:linear-gradient(180deg, #DCEBF7 0%, #F3EEE3 100%) fixed;
     font-family:'Inter',system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
     padding-top:env(safe-area-inset-top);
+    min-height:100%;
   }
   input,select,textarea{ appearance:none; -webkit-appearance:none; -moz-appearance:none; }
   input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
@@ -53,7 +56,7 @@
   .tab{ padding:9px 12px; font-size:12.5px; font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;}
   .tab.active{ color:var(--text); border-bottom-color:var(--power); }
 
-  .card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 8px 24px rgba(0,0,0,.18); }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 4px 18px rgba(30,41,59,.07); }
   .card h2{ font-size:15px; margin-bottom:12px; color:var(--muted); }
   .row{ display:flex; gap:10px; flex-wrap:wrap; }
   .field{ display:flex; flex-direction:column; gap:5px; flex:1; min-width:130px; margin-bottom:10px;}
@@ -67,12 +70,12 @@
 
   .chipset{ display:flex; flex-wrap:wrap; gap:6px; }
   .chip{ padding:6px 11px; border:1px solid var(--border); border-radius:999px; font-size:12.5px; color:var(--muted); cursor:pointer; user-select:none; background:var(--surface2);}
-  .chip.selected{ color:var(--bg); background:var(--power); border-color:var(--power); font-weight:600;}
+  .chip.selected{ color:var(--power); background:transparent; border-color:var(--power); border-width:1.5px; font-weight:600;}
 
   button{
     font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.04em;
-    background:var(--power); color:#181008; border:none; border-radius:7px;
-    padding:11px 16px; font-size:13px; font-weight:600; cursor:pointer;
+    background:transparent; color:var(--power); border:1.5px solid var(--power); border-radius:7px;
+    padding:10px 16px; font-size:13px; font-weight:700; cursor:pointer;
   }
   button.secondary{ background:transparent; color:var(--text); border:1px solid var(--border); }
   button.ghost{ background:transparent; color:var(--muted); border:1px solid transparent; padding:6px 10px; font-size:11.5px;}
@@ -88,21 +91,21 @@
   .block{ padding:14px 16px; border-bottom:1px solid var(--border); }
   .block:last-child{ border-bottom:none; }
   .block .tag{ font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; padding:2px 7px; border-radius:4px; margin-bottom:6px; display:inline-block; }
-  .tag-power{ background:rgba(201,161,92,.18); color:var(--power); }
-  .tag-strength{ background:rgba(91,138,166,.18); color:var(--strength); }
-  .tag-hyper{ background:rgba(142,123,199,.18); color:var(--hyper); }
-  .tag-cond{ background:rgba(122,139,111,.18); color:var(--cond); }
-  .tag-optional{ background:rgba(139,149,161,.18); color:var(--muted); }
+  .tag-power{ background:rgba(184,134,58,.14); color:var(--power); }
+  .tag-strength{ background:rgba(59,110,145,.14); color:var(--strength); }
+  .tag-hyper{ background:rgba(124,92,191,.14); color:var(--hyper); }
+  .tag-cond{ background:rgba(79,122,82,.14); color:var(--cond); }
+  .tag-optional{ background:rgba(100,116,139,.14); color:var(--muted); }
   .block h3{ font-size:16px; margin-bottom:3px; }
   .block .presc{ font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--text); }
   .block .load{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--text); }
   .block .note{ color:var(--muted); font-size:12px; margin-top:4px; }
 
-  .notice{ border-left:3px solid var(--warn); background:rgba(192,85,74,.08); padding:10px 12px; border-radius:0 6px 6px 0; font-size:13px; color:var(--text); margin-bottom:12px;}
-  .notice.good{ border-left-color:var(--good); background:rgba(127,168,118,.08); }
+  .notice{ border-left:3px solid var(--warn); background:rgba(192,57,43,.07); padding:10px 12px; border-radius:0 6px 6px 0; font-size:13px; color:var(--text); margin-bottom:12px;}
+  .notice.good{ border-left-color:var(--good); background:rgba(46,158,69,.08); }
 
   .stars{ display:flex; gap:4px; font-size:20px; cursor:pointer; }
-  .star{ color:var(--border); }
+  .star{ color:#CBD5E1; }
   .star.on{ color:var(--power); }
 
   table{ width:100%; border-collapse:collapse; font-size:13px;}
@@ -282,26 +285,53 @@ function dayOfYear(d){
 }
 function todaysQuote(){ return QUOTES[dayOfYear(new Date()) % QUOTES.length]; }
 
-function computeWeekStats(){
+function getPeriodStart(period){
   const now = new Date();
-  const dow = now.getDay(); // 0=Sun..6=Sat
+  if(period==='month') return new Date(now.getFullYear(), now.getMonth(), 1);
+  if(period==='year') return new Date(now.getFullYear(), 0, 1);
+  // week — Monday-based
+  const dow = now.getDay();
   const diffToMonday = (dow===0 ? -6 : 1-dow);
-  const monday = new Date(now); monday.setDate(now.getDate()+diffToMonday); monday.setHours(0,0,0,0);
-  const weekSessions = STATE.sessions.filter(s => new Date(s.date) >= monday);
-  const daysTrained = new Set(weekSessions.map(s => new Date(s.date).toDateString())).size;
+  const start = new Date(now); start.setDate(now.getDate()+diffToMonday); start.setHours(0,0,0,0);
+  return start;
+}
 
-  const sleepVals = weekSessions.map(s => s.input && s.input.sleepScore).filter(v => v!=='' && v!==null && v!==undefined).map(Number);
-  const avgSleep = sleepVals.length ? Math.round(sleepVals.reduce((a,b)=>a+b,0)/sleepVals.length) : null;
+function computeTrainingStats(period){
+  const start = getPeriodStart(period);
+  const now = new Date();
+  const sessions = STATE.sessions.filter(s => new Date(s.date) >= start);
+  const daysTrained = new Set(sessions.map(s => new Date(s.date).toDateString())).size;
 
-  const hrvEntries = weekSessions.map(s => s.input && s.input.hrv).filter(v => v);
-  const hrvGood = hrvEntries.filter(v => v==='normal' || v==='high').length;
-  const hrvTrendPct = hrvEntries.length ? Math.round((hrvGood/hrvEntries.length)*100) : null;
+  let weightLifted = 0, distanceRun = 0;
+  sessions.forEach(s=>{
+    (s.log?.entries||[]).forEach(e=>{
+      if(e.kind==='lift'){
+        (e.sets||[]).forEach(set=>{
+          const w = Number(set.weight), r = Number(set.reps);
+          if(w>0 && r>0) weightLifted += w*r;
+        });
+      } else if(e.kind==='conditioning'){
+        const dist = Number(e.actualDistance);
+        if(dist>0) distanceRun += dist;
+      }
+    });
+    (s.log?.extras||[]).forEach(ex=>{
+      const w = Number(ex.weight), r = Number(ex.reps), sets = Number(ex.sets);
+      if(w>0 && r>0 && sets>0) weightLifted += w*r*sets;
+    });
+  });
 
-  const rhrEntries = weekSessions.filter(s => s.input && typeof s.input.rhrElevated === 'boolean');
-  const rhrGood = rhrEntries.filter(s => s.input.rhrElevated === false).length;
-  const rhrTrendPct = rhrEntries.length ? Math.round((rhrGood/rhrEntries.length)*100) : null;
+  let totalDaysInPeriod;
+  if(period==='week') totalDaysInPeriod = Math.min(7, Math.floor((now-start)/86400000)+1);
+  else if(period==='month') totalDaysInPeriod = now.getDate();
+  else totalDaysInPeriod = Math.floor((now-start)/86400000)+1;
 
-  return { daysTrained, avgSleep, hrvTrendPct, rhrTrendPct };
+  return { daysTrained, totalDaysInPeriod, weightLifted: Math.round(weightLifted), distanceRun: +distanceRun.toFixed(1) };
+}
+
+function formatCompact(n){
+  if(n >= 10000) return (n/1000).toFixed(1)+'k';
+  return n.toLocaleString();
 }
 
 function ringSVG(pct, colorVar, size){
@@ -331,6 +361,7 @@ let LAST_REVIEW_TO_SHOW = null;
 let SELECTED_SESSION_ID = null;
 let SETTINGS_SUBTAB = null;
 let TEMPLATE_DAY_INDEX = 0;
+let HOME_PERIOD = 'week';
 
 function defaultState(){
   return {
@@ -1001,30 +1032,39 @@ function renderTemplates(root){
 
 /* ---- Today: input, generated workout, logging ---- */
 function renderHome(root){
-  const {daysTrained, avgSleep, hrvTrendPct, rhrTrendPct} = computeWeekStats();
+  const stats = computeTrainingStats(HOME_PERIOD);
+  const daysPct = stats.totalDaysInPeriod>0 ? Math.min(100, Math.round((stats.daysTrained/stats.totalDaysInPeriod)*100)) : 0;
+
   const card = el(`
     <div class="card" style="background:linear-gradient(160deg, var(--surface2), var(--surface));">
       <div class="hero-quote">"${todaysQuote()}"</div>
+      <div class="chipset" style="justify-content:center; margin:12px 0 4px;">
+        <div class="chip period-chip ${HOME_PERIOD==='week'?'selected':''}" data-period="week">This Week</div>
+        <div class="chip period-chip ${HOME_PERIOD==='month'?'selected':''}" data-period="month">This Month</div>
+        <div class="chip period-chip ${HOME_PERIOD==='year'?'selected':''}" data-period="year">This Year</div>
+      </div>
       <div class="ring-row">
         <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(avgSleep, 'var(--strength)')}<div class="ring-value">${avgSleep===null?'–':avgSleep+'%'}</div></div>
-          <div class="ring-label">Sleep trend</div>
+          <div class="ring-wrap">${ringSVG(daysPct, 'var(--power)')}<div class="ring-value">${stats.daysTrained}/${stats.totalDaysInPeriod}</div></div>
+          <div class="ring-label">Days trained</div>
         </div>
         <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(hrvTrendPct, 'var(--good)')}<div class="ring-value">${hrvTrendPct===null?'–':hrvTrendPct+'%'}</div></div>
-          <div class="ring-label">HRV trend</div>
+          <div class="ring-wrap">${ringSVG(100, 'var(--strength)')}<div class="ring-value" style="flex-direction:column; gap:1px;"><span style="font-size:16px; font-weight:700;">${formatCompact(stats.weightLifted)}</span><span style="font-size:8.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">kg lifted</span></div></div>
+          <div class="ring-label">Weight lifted</div>
         </div>
         <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(rhrTrendPct, 'var(--power)')}<div class="ring-value">${rhrTrendPct===null?'–':rhrTrendPct+'%'}</div></div>
-          <div class="ring-label">Resting HR trend</div>
+          <div class="ring-wrap">${ringSVG(100, 'var(--cond)')}<div class="ring-value" style="flex-direction:column; gap:1px;"><span style="font-size:16px; font-weight:700;">${stats.distanceRun}</span><span style="font-size:8.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">km run</span></div></div>
+          <div class="ring-label">Distance run</div>
         </div>
       </div>
-      <div class="footnote" style="text-align:center; margin-top:4px;">${daysTrained}/7 days trained this week · trends average whatever you've logged since Monday</div>
     </div>
   `);
+  card.querySelectorAll('.period-chip').forEach(chip=>{
+    chip.onclick = ()=>{ HOME_PERIOD = chip.dataset.period; render(); };
+  });
+  root.appendChild(card);
   const beginBtn = el(`<button class="begin-btn">Begin Training</button>`);
   beginBtn.onclick = ()=>{ ACTIVE_TAB='today'; render(); };
-  root.appendChild(card);
   root.appendChild(beginBtn);
 }
 
@@ -1073,7 +1113,7 @@ function renderTodayInput(root){
         <div class="chipset" id="in-soreness">${SORENESS_OPTIONS.map(s=>`<div class="chip" data-v="${s}">${s}</div>`).join('')}</div>
       </div>
       <div class="field"><label>Weather (optional)</label><input id="in-weather" type="text" placeholder="e.g. rain, 4°C"></div>
-      <div class="row" style="margin-top:8px;">
+      <div class="row" style="margin-top:8px; justify-content:center;">
         <button id="gen-btn">Generate today's mission</button>
         <button id="mes-btn" class="secondary">Just give me the minimum session</button>
       </div>
@@ -1424,7 +1464,7 @@ function renderSessionDetail(root){
 }
 
 /* ---- Analytics ---- */
-const CHART_COLORS = { power:'#C9A15C', strength:'#5B8AA6', hyper:'#8E7BC7', cond:'#7A8B6F', warn:'#C0554A', good:'#7FA876', muted:'#8B95A1', border:'#2A3138', text:'#E8ECEF' };
+const CHART_COLORS = { power:'#B8863A', strength:'#3B6E91', hyper:'#7C5CBF', cond:'#4F7A52', warn:'#C0392B', good:'#2E9E45', muted:'#64748B', border:'#E1E8EF', text:'#1E293B' };
 
 function chartBaseOptions(extra){
   return Object.assign({
@@ -1554,6 +1594,11 @@ function renderAnalytics(root){
 }
 
 /* ============================= INIT ============================= */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* offline support unavailable, app still works online */ });
+  });
+}
 (async function init(){
   await loadState();
   render();
