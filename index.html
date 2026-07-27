@@ -107,6 +107,9 @@
   .plate-detail[open] summary::before{ content:'▾ '; }
   .plate-detail .footnote{ margin-top:4px; }
 
+  .superset-header{ background:rgba(124,92,191,.1); color:var(--hyper); font-family:'Oswald',sans-serif; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; padding:8px 16px; border-top:1px solid var(--border); }
+  .block.superset-member{ border-left:3px solid var(--hyper); padding-left:13px; }
+
   .notice{ border-left:3px solid var(--warn); background:rgba(192,57,43,.07); padding:10px 12px; border-radius:0 6px 6px 0; font-size:13px; color:var(--text); margin-bottom:12px;}
   .notice.good{ border-left-color:var(--good); background:rgba(46,158,69,.08); }
 
@@ -148,6 +151,17 @@
   .ring-value{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:600; color:var(--text); }
   .ring-label{ text-align:center; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:9px; }
   .begin-btn{ width:100%; padding:17px; font-size:15px; margin-top:8px; }
+
+  .home-grid{ display:grid; grid-template-columns:1fr 1fr; grid-template-areas:"big stack"; gap:12px; margin-bottom:14px; }
+  .home-tile{ background:var(--surface); border-radius:18px; box-shadow:0 4px 18px rgba(30,41,59,.07); display:flex; flex-direction:column; justify-content:center; }
+  .home-tile-big{ grid-area:big; align-items:center; text-align:center; padding:18px; }
+  .home-tile-stack{ grid-area:stack; display:flex; flex-direction:column; gap:12px; }
+  .home-tile-small{ flex:1; align-items:flex-start; text-align:left; padding:14px 16px; }
+  .home-tile-label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px; }
+  .home-tile-value{ font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:700; color:var(--text); }
+  .home-tile-unit{ font-size:11.5px; color:var(--muted); font-weight:500; }
+
+  .plan-day-name{ font-family:'Oswald',sans-serif; font-size:18px; font-weight:600; text-transform:none; letter-spacing:normal; margin-bottom:4px; color:var(--text); }
 
   .setrow{ display:flex; align-items:center; gap:5px; margin-bottom:7px; }
   .setrow .setnum{ color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:center; width:16px; flex:0 0 16px; }
@@ -251,6 +265,80 @@ const DEFAULT_DAY_TEMPLATES = [
   {day:8, name:'Recovery + Accessory', focus:'recovery', mainLift:null, secondaryLift:null, accessory:true, conditioning:'aerobic'}
 ];
 
+// Program B — Off-Season Loose Forward Programme (rugby-specific, provided by the athlete)
+// supersets: [{label, a:{type:'lift'|'fixed', ...}, b:{...}}] — 'lift' members use the adaptive scheme engine
+// off the athlete's training max; 'fixed' members are literal prescriptions logged as accessories.
+const PROGRAM_B_TEMPLATES = [
+  { day:1, name:'Strength + Power', focus:'power', mainLift:null, secondaryLift:null, accessory:false, conditioning:'none',
+    fixedPrimer:{ name:'Broad Jumps', prescription:'5×2', note:'Plyometrics improve rate of force development (RFD) through high-velocity movement and neural potentiation' },
+    supersets:[
+      { label:'A',
+        a:{ type:'lift', lift:'Bench', note:'Moderate-heavy loading maintains strength and provides mechanical tension for muscle retention' },
+        b:{ type:'fixed', name:'Pull-ups', prescription:'3–5 sets (leave 1–2 reps in reserve)', note:'Frequent submaximal exposure improves skill and strength without excessive fatigue' }
+      },
+      { label:'B',
+        a:{ type:'lift', lift:'Front Squat', note:'Heavy compound lifting maintains neural strength adaptations during energy deficit' },
+        b:{ type:'fixed', name:'Bent-over Row', prescription:'3–5×6–12', note:'Horizontal pulling balances pressing volume and supports shoulder health' }
+      }
+    ],
+    fixedAccessories:[
+      {name:'Single-leg Hip Flexor Drill', prescription:'3×8–12/side', note:'Trunk strength improves force transfer and athletic movement'}
+    ],
+    fixedOptional:{ name:'Lateral Raises / Curls', prescription:'3×10–15', note:'Optional accessory volume — only if time and fatigue allow' }
+  },
+  { day:2, name:'Aerobic Base', focus:'conditioning', mainLift:null, secondaryLift:null, accessory:false, conditioning:'aerobic',
+    fixedConditioningLabel:{ name:'Zone 2 Bike / Run', prescription:'45–60 minutes', note:'Low-intensity aerobic training improves mitochondrial density, aerobic efficiency and recovery capacity' }
+  },
+  { day:3, name:'Athletic Strength', focus:'upperPush', mainLift:null, secondaryLift:null, accessory:false, conditioning:'none',
+    fixedPrimer:{ name:'Box Jump / Pogo Jump', prescription:'3–5×3', note:'High velocity movements develop explosiveness with minimal fatigue' },
+    supersets:[
+      { label:'A',
+        a:{ type:'lift', lift:'Seated OHP', note:'Heavy pressing maintains upper-body strength and shoulder robustness' },
+        b:{ type:'fixed', name:'Dips', prescription:'3×5–10', note:'Bodyweight strength improves relative strength and upper-body power' }
+      },
+      { label:'B',
+        a:{ type:'fixed', name:'Bulgarian Split Squat', prescription:'3×6–10/leg', note:'Unilateral strength improves force production, balance and injury resilience' },
+        b:{ type:'fixed', name:'Single-leg RDL', prescription:'3×8–10/leg', note:'Posterior-chain development and single-leg stability transfer well to field sports' }
+      }
+    ],
+    fixedAccessories:[
+      {name:'Farmer Carry / Front Rack Carry', prescription:'3×30–40 m', note:'Carries develop grip, trunk stiffness and whole-body strength under load'}
+    ],
+    fixedOptional:{ name:'Rear Delts / Curls', prescription:'3×10–15', note:'Optional accessory volume — only if time and fatigue allow' }
+  },
+  { day:4, name:'Aerobic Base', focus:'conditioning', mainLift:null, secondaryLift:null, accessory:false, conditioning:'aerobic',
+    fixedConditioningLabel:{ name:'Zone 2 Bike / Run', prescription:'45–60 minutes', note:'Builds aerobic engine with low interference to strength training' }
+  },
+  { day:5, name:'Explosive Rugby Athlete Day', focus:'power', mainLift:'Clean', secondaryLift:null, accessory:false, conditioning:'none',
+    fixedPrimer:{ name:'Jump Variation', prescription:'4×2–3', note:'Improves explosiveness and reactive ability' },
+    supersets:[
+      { label:'A',
+        a:{ type:'lift', lift:'Incline Bench', note:'Upper chest hypertrophy with moderate fatigue cost' },
+        b:{ type:'fixed', name:'Pull-ups', prescription:'3–5 quality sets', note:'Maintains pulling strength and shoulder health' }
+      },
+      { label:'B',
+        a:{ type:'fixed', name:'Kettlebell Swings', prescription:'5×10', note:'Ballistic hip extension improves power and conditioning' },
+        b:{ type:'fixed', name:'Loaded Carry', prescription:'3×30–40 m', note:'Rugby-specific full-body strength and resilience' }
+      }
+    ],
+    fixedOptional:{ name:'Lateral Raises / Curls', prescription:'3×10–15', note:'Optional accessory volume — only if time and fatigue allow' },
+    notes:{ 'Clean':'Olympic lifting improves power output and rate of force development' }
+  },
+  { day:6, name:'VO2 Max Development', focus:'conditioning', mainLift:null, secondaryLift:null, accessory:false, conditioning:'vo2',
+    fixedConditioningLabel:{ name:'HIIT Spin / Intervals', prescription:'4×4 minutes hard efforts', note:'Intervals accumulate time near VO₂ max and improve aerobic power' }
+  },
+  { day:7, name:'Recovery / Lifestyle', focus:'recovery', mainLift:null, secondaryLift:null, accessory:false, conditioning:'aerobic',
+    fixedConditioningLabel:{ name:'Walking, mobility, family activity', prescription:'Easy movement', note:'Active recovery improves circulation and supports training consistency' }
+  }
+];
+
+function parseSetsReps(str){
+  let m = str.match(/(\d+)(?:[–-]\d+)?\s*[×x]\s*(\d+)/i);
+  if(m) return { sets:Number(m[1]), reps:Number(m[2]) };
+  m = str.match(/(\d+)/);
+  return { sets: m ? Number(m[1]) : 3, reps: '' };
+}
+
 // rep scheme pools. intensity: 1 (lowest load / most fatigue-friendly) .. 3 (highest load)
 const STRENGTH_SCHEMES = [
   {label:'5×5', sets:5, reps:5, pct:0.80, intensity:1},
@@ -311,7 +399,7 @@ function computeTrainingStats(period){
   const sessions = STATE.sessions.filter(s => new Date(s.date) >= start);
   const daysTrained = new Set(sessions.map(s => new Date(s.date).toDateString())).size;
 
-  let weightLifted = 0, distanceRun = 0;
+  let weightLifted = 0, distanceRun = 0, cardioMinutes = 0;
   sessions.forEach(s=>{
     (s.log?.entries||[]).forEach(e=>{
       if(e.kind==='lift'){
@@ -322,6 +410,8 @@ function computeTrainingStats(period){
       } else if(e.kind==='conditioning'){
         const dist = Number(e.actualDistance);
         if(dist>0) distanceRun += dist;
+        const dur = Number(e.actualDuration);
+        if(dur>0) cardioMinutes += dur;
       }
     });
     (s.log?.extras||[]).forEach(ex=>{
@@ -335,7 +425,7 @@ function computeTrainingStats(period){
   else if(period==='month') totalDaysInPeriod = now.getDate();
   else totalDaysInPeriod = Math.floor((now-start)/86400000)+1;
 
-  return { daysTrained, totalDaysInPeriod, weightLifted: Math.round(weightLifted), distanceRun: +distanceRun.toFixed(1) };
+  return { daysTrained, totalDaysInPeriod, weightLifted: Math.round(weightLifted), distanceRun: +distanceRun.toFixed(1), cardioMinutes: Math.round(cardioMinutes) };
 }
 
 function formatCompact(n){
@@ -411,11 +501,19 @@ function defaultState(){
     liftTypes: {...LIFT_TYPE},
     exerciseBank: JSON.parse(JSON.stringify(EXERCISE_BANK)),
     dayTemplates: DEFAULT_DAY_TEMPLATES.map(d=>({...d})),
+    programs: {
+      A: DEFAULT_DAY_TEMPLATES.map(d=>({...d})),
+      B: JSON.parse(JSON.stringify(PROGRAM_B_TEMPLATES))
+    },
+    activeProgram: 'A',
+    programBVersion: PROGRAM_B_VERSION,
     units: 'kg',
     sessions: [],
     reviews: []
   };
 }
+
+const PROGRAM_B_VERSION = 2; // bump this whenever PROGRAM_B_TEMPLATES changes, to push the update to already-saved devices
 
 async function loadState(){
   try{
@@ -425,6 +523,22 @@ async function loadState(){
       if(!STATE.exerciseBank) STATE.exerciseBank = JSON.parse(JSON.stringify(EXERCISE_BANK));
       if(!STATE.liftTypes) STATE.liftTypes = {...LIFT_TYPE};
       if(!STATE.units) STATE.units = 'kg';
+      if(!STATE.programs){
+        STATE.programs = {
+          A: JSON.parse(JSON.stringify(STATE.dayTemplates)),
+          B: JSON.parse(JSON.stringify(PROGRAM_B_TEMPLATES))
+        };
+        STATE.activeProgram = 'A';
+        STATE.programBVersion = PROGRAM_B_VERSION;
+      } else if(!STATE.programBVersion || STATE.programBVersion < PROGRAM_B_VERSION){
+        // Program B's canonical definition changed since this device last saved — refresh it
+        STATE.programs.B = JSON.parse(JSON.stringify(PROGRAM_B_TEMPLATES));
+        if(STATE.activeProgram === 'B'){
+          STATE.dayTemplates = JSON.parse(JSON.stringify(PROGRAM_B_TEMPLATES));
+        }
+        STATE.programBVersion = PROGRAM_B_VERSION;
+      }
+      await saveState();
       return;
     }
   }catch(e){ /* no existing key, or storage unavailable */ }
@@ -536,6 +650,19 @@ function buildAccessoryBlock(name, tag, note){
   return { kind:'accessory', title:name, tag, prescription:'3×12–15', note: note||null, rawSets:3, rawReps:12 };
 }
 
+function buildSupersetMemberBlock(member, tag, fatigue, supersetLabel){
+  let block;
+  if(member.type === 'lift'){
+    const scheme = schemeForLift(member.lift, fatigue);
+    block = buildLiftBlock(member.lift, scheme, tag, member.note);
+  } else {
+    const parsed = parseSetsReps(member.prescription);
+    block = { kind:'accessory', title:member.name, tag:'hyper', prescription:member.prescription, note:member.note||null, rawSets:parsed.sets, rawReps:parsed.reps };
+  }
+  block.supersetLabel = supersetLabel;
+  return block;
+}
+
 function buildConditioningBlock(kind, minutesBudget, tag){
   if(kind === 'vo2'){
     const ex = STATE.exerciseBank.conditioning.vo2[Math.floor(Math.random()*STATE.exerciseBank.conditioning.vo2.length)];
@@ -631,31 +758,61 @@ function generateWorkout(input){
 
   // Conditioning-focused day
   if(dayT.conditioning !== 'none' && !dayT.mainLift){
-    blocks.push(buildConditioningBlock(dayT.conditioning, timeAvail, tag));
-    if(dayT.accessory && timeAvail >= 30){
+    if(dayT.fixedConditioningLabel){
+      const fc = dayT.fixedConditioningLabel;
+      const parsed = parseSetsReps(fc.prescription);
+      blocks.push({ kind:'conditioning', title:fc.name, tag, prescription:fc.prescription, note:fc.note||null, rawSets:parsed.sets, rawReps:parsed.reps });
+    } else {
+      blocks.push(buildConditioningBlock(dayT.conditioning, timeAvail, tag));
+    }
+    if(dayT.fixedAccessories && dayT.fixedAccessories.length){
+      dayT.fixedAccessories.forEach(fa=>{
+        const parsed = parseSetsReps(fa.prescription);
+        blocks.push({ kind:'accessory', title:fa.name, tag:'hyper', prescription:fa.prescription, note:fa.note||null, rawSets:parsed.sets, rawReps:parsed.reps });
+      });
+    } else if(dayT.accessory && timeAvail >= 30){
       const pool = STATE.exerciseBank.accessories.filter(a=>!constraints.restrictedAccessories.has(a));
       if(pool.length) blocks.push(buildAccessoryBlock(pool[Math.floor(Math.random()*pool.length)], 'hyper'));
     }
   } else {
-    // Primer (power day, enough time)
-    if(dayT.focus==='power' && timeAvail >= 45){
+    // Primer (power day, enough time) — fixed primer from the program if specified, otherwise a random pick
+    if(dayT.fixedPrimer && timeAvail >= 30){
+      const fp = dayT.fixedPrimer;
+      const parsed = parseSetsReps(fp.prescription);
+      blocks.push({ kind:'primer', title:fp.name, tag:'power', prescription:fp.prescription, note:fp.note||null, rawSets:parsed.sets, rawReps:parsed.reps });
+    } else if(dayT.focus==='power' && timeAvail >= 45){
       const primer = STATE.exerciseBank.power.secondary[Math.floor(Math.random()*STATE.exerciseBank.power.secondary.length)];
       blocks.push({kind:'primer', title:primer, tag:'power', prescription:'4×2, focus on ground contact quality', note:'Athletic primer — potentiates the nervous system before the main lift.', rawSets:4, rawReps:2});
     }
     // Main lift
     if(dayT.mainLift){
       const scheme = constraints.mainSchemeOverride || schemeForLift(dayT.mainLift, fatigue);
-      blocks.push(buildLiftBlock(dayT.mainLift, scheme, tag));
+      const scienceNote = dayT.notes && dayT.notes[dayT.mainLift];
+      blocks.push(buildLiftBlock(dayT.mainLift, scheme, tag, scienceNote));
     }
     // Secondary lift
     if(dayT.secondaryLift && timeAvail >= 30){
       const scheme = schemeForLift(dayT.secondaryLift, fatigue);
       const secTag = tagForFocus(dayT.focus==='power' ? 'lowerStrength' : dayT.focus);
-      blocks.push(buildLiftBlock(dayT.secondaryLift, scheme, secTag));
+      const scienceNote = dayT.notes && dayT.notes[dayT.secondaryLift];
+      blocks.push(buildLiftBlock(dayT.secondaryLift, scheme, secTag, scienceNote));
     }
-    // Accessory
+    // Supersets — paired exercises meant to be alternated set-for-set
+    if(dayT.supersets && dayT.supersets.length && timeAvail >= 30){
+      dayT.supersets.forEach(group=>{
+        blocks.push({ kind:'superset-header', label: group.label });
+        blocks.push(buildSupersetMemberBlock(group.a, tag, fatigue, `${group.label}1`));
+        blocks.push(buildSupersetMemberBlock(group.b, tag, fatigue, `${group.label}2`));
+      });
+    }
+    // Accessory — fixed list from the program if specified, otherwise the random pool
     let accessoryPool = STATE.exerciseBank.accessories.filter(a=>!constraints.restrictedAccessories.has(a));
-    if(dayT.accessory && timeAvail >= 45){
+    if(dayT.fixedAccessories && dayT.fixedAccessories.length){
+      dayT.fixedAccessories.forEach(fa=>{
+        const parsed = parseSetsReps(fa.prescription);
+        blocks.push({ kind:'accessory', title:fa.name, tag:'hyper', prescription:fa.prescription, note:fa.note||null, rawSets:parsed.sets, rawReps:parsed.reps });
+      });
+    } else if(dayT.accessory && timeAvail >= 45){
       const count = timeAvail >= 90 ? 2 : 1;
       for(let i=0;i<count && accessoryPool.length;i++){
         const idx = Math.floor(Math.random()*accessoryPool.length);
@@ -663,10 +820,15 @@ function generateWorkout(input){
         accessoryPool.splice(idx,1);
       }
     }
-    // Optional extra at long durations — always strength/accessory work, never cardio on a lifting day
-    if(timeAvail >= 90 && accessoryPool.length){
-      const idx = Math.floor(Math.random()*accessoryPool.length);
-      blocks.push({kind:'optional', title: accessoryPool[idx], tag:'optional', prescription:'3×12–15, only if fresh', note:null, rawSets:3, rawReps:12});
+    // Optional extra at long durations — fixed program optional if specified, otherwise a random accessory pick, never cardio on a lifting day
+    if(timeAvail >= 90){
+      if(dayT.fixedOptional){
+        const parsed = parseSetsReps(dayT.fixedOptional.prescription);
+        blocks.push({ kind:'optional', title:dayT.fixedOptional.name, tag:'optional', prescription:dayT.fixedOptional.prescription, note:dayT.fixedOptional.note||null, rawSets:parsed.sets, rawReps:parsed.reps });
+      } else if(!dayT.fixedAccessories && accessoryPool.length){
+        const idx = Math.floor(Math.random()*accessoryPool.length);
+        blocks.push({kind:'optional', title: accessoryPool[idx], tag:'optional', prescription:'3×12–15, only if fresh', note:null, rawSets:3, rawReps:12});
+      }
     }
   }
 
@@ -851,6 +1013,19 @@ function renderBackup(root){
 }
 
 /* ---- Settings (dropdown menu -> sub-pages) ---- */
+function syncActiveProgram(){
+  STATE.programs[STATE.activeProgram] = JSON.parse(JSON.stringify(STATE.dayTemplates));
+}
+async function switchProgram(key){
+  if(STATE.activeProgram === key) return;
+  syncActiveProgram();
+  STATE.activeProgram = key;
+  STATE.dayTemplates = JSON.parse(JSON.stringify(STATE.programs[key]));
+  TEMPLATE_DAY_INDEX = 0;
+  await saveState();
+  render();
+}
+
 function renderSettings(root){
   if(SETTINGS_SUBTAB === null){
     const unitsCard = el(`
@@ -866,6 +1041,20 @@ function renderSettings(root){
       chip.onclick = async ()=>{ STATE.units = chip.dataset.unit; await saveState(); render(); };
     });
     root.appendChild(unitsCard);
+
+    const programCard = el(`
+      <div class="card">
+        <h2>Training Program</h2>
+        <div class="chipset">
+          <div class="chip program-chip ${STATE.activeProgram==='A'?'selected':''}" data-program="A">Strength Focus</div>
+          <div class="chip program-chip ${STATE.activeProgram==='B'?'selected':''}" data-program="B">Cardio Focus</div>
+        </div>
+      </div>
+    `);
+    programCard.querySelectorAll('.program-chip').forEach(chip=>{
+      chip.onclick = ()=> switchProgram(chip.dataset.program);
+    });
+    root.appendChild(programCard);
 
     const items = [
       ['profile','Profile','Athlete goals & training identity'],
@@ -1075,6 +1264,7 @@ function renderTemplates(root){
     addDayBtn.onclick = async ()=>{
       STATE.dayTemplates.push({ day:1, name:'New Day', focus:'recovery', mainLift:null, secondaryLift:null, accessory:true, conditioning:'none' });
       TEMPLATE_DAY_INDEX = 0;
+      syncActiveProgram();
       await saveState(); render();
     };
     emptyCard.appendChild(addDayBtn);
@@ -1117,12 +1307,14 @@ function renderTemplates(root){
     const sv = detail.querySelector('#day-secondary').value; d.secondaryLift = sv===''?null:sv;
     d.conditioning = detail.querySelector('#day-conditioning').value;
     d.accessory = detail.querySelector('#day-accessory').value==='true';
+    syncActiveProgram();
     await saveState(); render();
   };
   detail.querySelector('#day-remove').onclick = async ()=>{
     STATE.dayTemplates.splice(TEMPLATE_DAY_INDEX,1);
     STATE.dayTemplates.forEach((dt,idx)=> dt.day = idx+1);
     TEMPLATE_DAY_INDEX = 0;
+    syncActiveProgram();
     await saveState(); render();
   };
   root.appendChild(detail);
@@ -1131,52 +1323,82 @@ function renderTemplates(root){
   addDayBtn.onclick = async ()=>{
     STATE.dayTemplates.push({ day: STATE.dayTemplates.length+1, name:'New Day', focus:'recovery', mainLift:null, secondaryLift:null, accessory:true, conditioning:'none' });
     TEMPLATE_DAY_INDEX = STATE.dayTemplates.length-1;
+    syncActiveProgram();
     await saveState(); render();
   };
   root.appendChild(addDayBtn);
 }
 
 /* ---- Today: input, generated workout, logging ---- */
+function dayShortDescription(d){
+  if(!d) return '';
+  const parts = [];
+  if(d.mainLift) parts.push(d.mainLift);
+  if(d.secondaryLift) parts.push(d.secondaryLift);
+  let text = parts.length ? parts.join(' + ') : FOCUS_LABEL[d.focus];
+  if(d.conditioning !== 'none') text += ` · ${d.conditioning==='vo2' ? 'VO₂ conditioning' : 'aerobic conditioning'}`;
+  return text;
+}
+
 function renderHome(root){
-  const stats = computeTrainingStats(HOME_PERIOD);
-  const daysPct = stats.totalDaysInPeriod>0 ? Math.min(100, Math.round((stats.daysTrained/stats.totalDaysInPeriod)*100)) : 0;
+  const weekStats = computeTrainingStats('week');
+  const periodStats = computeTrainingStats(HOME_PERIOD);
+  const daysPct = Math.min(100, Math.round((weekStats.daysTrained/7)*100));
   const nextDayNum = suggestedNextDay();
   const nextDayT = STATE.dayTemplates.find(d=>d.day===nextDayNum);
 
-  const card = el(`
-    <div class="card" style="background:linear-gradient(160deg, var(--surface2), var(--surface));">
-      <div class="hero-quote">"${todaysQuote()}"</div>
-      <div class="chipset" style="justify-content:center; margin:12px 0 4px;">
-        <div class="chip period-chip ${HOME_PERIOD==='week'?'selected':''}" data-period="week">This Week</div>
-        <div class="chip period-chip ${HOME_PERIOD==='month'?'selected':''}" data-period="month">This Month</div>
-        <div class="chip period-chip ${HOME_PERIOD==='year'?'selected':''}" data-period="year">This Year</div>
+  root.appendChild(el(`<div class="hero-quote" style="margin-bottom:10px;">"${todaysQuote()}"</div>`));
+
+  const chipRow = el(`
+    <div class="chipset" style="justify-content:center; margin-bottom:12px;">
+      <div class="chip period-chip ${HOME_PERIOD==='week'?'selected':''}" data-period="week">This Week</div>
+      <div class="chip period-chip ${HOME_PERIOD==='month'?'selected':''}" data-period="month">This Month</div>
+      <div class="chip period-chip ${HOME_PERIOD==='year'?'selected':''}" data-period="year">This Year</div>
+    </div>
+  `);
+  chipRow.querySelectorAll('.period-chip').forEach(chip=>{
+    chip.onclick = ()=>{ HOME_PERIOD = chip.dataset.period; render(); };
+  });
+  root.appendChild(chipRow);
+
+  const grid = el(`
+    <div class="home-grid">
+      <div class="home-tile home-tile-big">
+        <div class="ring-wrap" style="width:128px; height:128px;">
+          ${ringSVG(daysPct, 'var(--power)', 128)}
+          <div class="ring-value" style="flex-direction:column; gap:2px;">
+            <span style="font-size:24px; font-weight:700;">Day ${weekStats.daysTrained}</span>
+            <span style="font-size:12px; color:var(--muted);">of 7</span>
+          </div>
+        </div>
       </div>
-      <div class="ring-row">
-        <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(daysPct, 'var(--power)')}<div class="ring-value">${stats.daysTrained}/${stats.totalDaysInPeriod}</div></div>
-          <div class="ring-label">Days trained</div>
+      <div class="home-tile-stack">
+        <div class="home-tile home-tile-small">
+          <div class="home-tile-label">Weight lifted</div>
+          <div class="home-tile-value">${formatCompact(toDisplayWeight(periodStats.weightLifted))} <span class="home-tile-unit">${weightUnitLabel()}</span></div>
         </div>
-        <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(100, 'var(--strength)')}<div class="ring-value" style="flex-direction:column; gap:1px;"><span style="font-size:16px; font-weight:700;">${formatCompact(toDisplayWeight(stats.weightLifted))}</span><span style="font-size:8.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">${weightUnitLabel()} lifted</span></div></div>
-          <div class="ring-label">Weight lifted</div>
-        </div>
-        <div class="ring-col">
-          <div class="ring-wrap">${ringSVG(100, 'var(--cond)')}<div class="ring-value" style="flex-direction:column; gap:1px;"><span style="font-size:16px; font-weight:700;">${stats.distanceRun}</span><span style="font-size:8.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">km run</span></div></div>
-          <div class="ring-label">Distance run</div>
+        <div class="home-tile home-tile-small">
+          <div class="home-tile-label">Cardio minutes</div>
+          <div class="home-tile-value">${periodStats.cardioMinutes} <span class="home-tile-unit">min</span></div>
         </div>
       </div>
     </div>
   `);
-  card.querySelectorAll('.period-chip').forEach(chip=>{
-    chip.onclick = ()=>{ HOME_PERIOD = chip.dataset.period; render(); };
-  });
-  root.appendChild(card);
-  if(nextDayT){
-    root.appendChild(el(`<div class="footnote" style="text-align:center; margin-bottom:10px;">Next up: Day ${nextDayT.day} — ${nextDayT.name}</div>`));
-  }
-  const beginBtn = el(`<button class="begin-btn">Begin Training</button>`);
-  beginBtn.onclick = ()=>{ ACTIVE_TAB='today'; render(); };
-  root.appendChild(beginBtn);
+  root.appendChild(grid);
+
+  const planCard = el(`
+    <div class="card plan-card">
+      <h2>Today's Training Plan</h2>
+      ${nextDayT ? `
+        <div class="plan-day-name">Day ${nextDayT.day} — ${nextDayT.name}</div>
+        <div class="footnote" style="margin-bottom:14px;">${dayShortDescription(nextDayT)}</div>
+      ` : `<div class="empty">No day templates set up yet — add one in Settings.</div>`}
+      <button class="begin-btn" id="start-session-btn">Start Session</button>
+    </div>
+  `);
+  const startBtn = planCard.querySelector('#start-session-btn');
+  if(startBtn) startBtn.onclick = ()=>{ ACTIVE_TAB='today'; render(); };
+  root.appendChild(planCard);
 }
 
 function renderToday(root){
@@ -1295,8 +1517,9 @@ function renderTodayInput(root){
 function renderWorkoutOutput(root, compact){
   const w = TODAY_WORKOUT;
   const totalTagWeight = {};
-  w.blocks.forEach(b=>{ totalTagWeight[b.tag] = (totalTagWeight[b.tag]||0)+1; });
-  const totalCount = w.blocks.length || 1;
+  const tagCountableBlocks = w.blocks.filter(b=>b.kind!=='superset-header');
+  tagCountableBlocks.forEach(b=>{ totalTagWeight[b.tag] = (totalTagWeight[b.tag]||0)+1; });
+  const totalCount = tagCountableBlocks.length || 1;
 
   const mission = el(`
     <div class="mission">
@@ -1309,6 +1532,10 @@ function renderWorkoutOutput(root, compact){
     </div>
   `);
   w.blocks.forEach(b=>{
+    if(b.kind==='superset-header'){
+      mission.appendChild(el(`<div class="superset-header">Superset ${b.label} — alternate sets</div>`));
+      return;
+    }
     const displayLoad = b.load ? toDisplayWeight(b.load) : null;
     let plateHtml = '';
     if(displayLoad){
@@ -1320,8 +1547,8 @@ function renderWorkoutOutput(root, compact){
         </details>`;
     }
     const block = el(`
-      <div class="block">
-        <span class="tag ${tagClass(b.tag)}">${b.kind}</span>
+      <div class="block ${b.supersetLabel ? 'superset-member' : ''}">
+        <span class="tag ${tagClass(b.tag)}">${b.kind}${b.supersetLabel ? ` · ${b.supersetLabel}` : ''}</span>
         <h3>${b.title}</h3>
         <div class="presc">${b.prescription}${b.pctLabel?` @ ${b.pctLabel}`:''}</div>
         ${displayLoad ? `<div class="load">${displayLoad} ${weightUnitLabel()}</div>` : ''}
@@ -1351,14 +1578,14 @@ function renderWorkoutOutput(root, compact){
 }
 
 function buildLogDraft(w){
-  const entries = w.blocks.filter(b=>b.kind!=='conditioning' && b.kind!=='optional').map(b=>{
+  const entries = w.blocks.filter(b=>b.kind!=='conditioning' && b.kind!=='superset-header').map(b=>{
     const setCount = b.rawSets || 3;
     const setReps = (typeof b.rawReps === 'number') ? b.rawReps : '';
     const sets = [];
     for(let i=0;i<setCount;i++) sets.push({ weight: b.load || '', reps: setReps, rpe:'', completed:false });
-    return { kind:'lift', title:b.title, lift:b.lift||null, tag:b.tag, restSeconds: restSecondsForTag(b.tag), sets };
+    return { kind:'lift', title:b.title, lift:b.lift||null, tag:b.tag, supersetLabel:b.supersetLabel||null, restSeconds: restSecondsForTag(b.tag), sets };
   });
-  w.blocks.filter(b=>b.kind==='conditioning' || b.kind==='optional').forEach(b=>{
+  w.blocks.filter(b=>b.kind==='conditioning').forEach(b=>{
     entries.push({kind:'conditioning', title:b.title, actualDuration:'', actualDistance:''});
   });
   return { entries, extras: [], subjective:{energy:3, enjoyment:3, difficulty:3}, notes:'', bodyweight:'' };
@@ -1404,7 +1631,7 @@ function renderLoggingForm(root){
   LOG_DRAFT.entries.forEach((e,ei)=>{
     if(e.kind==='lift'){
       const doneCount = e.sets.filter(s=>s.completed).length;
-      const entryWrap = el(`<div class="log-entry"><h3>${e.title} <span class="footnote" style="display:inline;">— ${doneCount}/${e.sets.length} sets done</span></h3></div>`);
+      const entryWrap = el(`<div class="log-entry"><h3>${e.title}${e.supersetLabel?` <span style="color:var(--hyper); font-size:12px;">(${e.supersetLabel})</span>`:''} <span class="footnote" style="display:inline;">— ${doneCount}/${e.sets.length} sets done</span></h3></div>`);
       entryWrap.appendChild(el(`
         <div class="set-labels"><span>Set</span><span>Weight (${weightUnitLabel()})</span><span>Reps</span><span>RPE</span><span></span><span></span></div>
       `));
