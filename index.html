@@ -7,13 +7,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#DCEBF7">
+<meta name="theme-color" content="#DCEBF7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151A" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Adaptive Athlete">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
 <style>
   :root{
     --bg:#DCEBF7;
@@ -31,6 +32,11 @@
     --good:#2E9E45;
   }
   *{box-sizing:border-box;}
+  @keyframes fadeInUp{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
+  .fade-in{ animation:fadeInUp .22s ease-out; }
+  @keyframes shimmer{ 0%{ background-position:-200px 0; } 100%{ background-position:200px 0; } }
+  button, .chip, .set-check, .bottom-nav-item, .settings-item, .history-row{ transition:transform .08s ease, opacity .08s ease; }
+  button:active, .chip:active, .set-check:active, .bottom-nav-item:active, .settings-item:active, .history-row:active{ transform:scale(0.96); opacity:.82; }
   html{ height:100%; }
   body{
     margin:0; color:var(--text);
@@ -135,6 +141,10 @@
   .trend-up{ color:var(--good); } .trend-down{ color:var(--warn); } .trend-flat{ color:var(--muted); }
 
   .empty{ color:var(--muted); font-size:13.5px; text-align:center; padding:24px 0; }
+  .empty-state{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:28px 16px; gap:8px; }
+  .empty-icon{ width:38px; height:38px; color:var(--border); margin-bottom:4px; }
+  .empty-title{ font-size:14px; font-weight:600; color:var(--text); }
+  .empty-subtitle{ font-size:12.5px; color:var(--muted); max-width:260px; line-height:1.5; }
   .footnote{ color:var(--muted); font-size:11.5px; margin-top:6px; line-height:1.5;}
 
   .dash-stats{ display:flex; gap:20px; flex-wrap:wrap; }
@@ -152,16 +162,18 @@
   .ring-label{ text-align:center; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:9px; }
   .begin-btn{ width:100%; padding:17px; font-size:15px; margin-top:8px; }
 
-  .home-grid{ display:grid; grid-template-columns:1fr 1fr; grid-template-areas:"big stack"; gap:12px; margin-bottom:14px; }
+  .home-grid{ display:grid; grid-template-columns:1fr 1fr; grid-template-areas:"big stack" "wide wide"; gap:12px; margin-bottom:14px; }
   .home-tile{ background:var(--surface); border-radius:18px; box-shadow:0 4px 18px rgba(30,41,59,.07); display:flex; flex-direction:column; justify-content:center; }
   .home-tile-big{ grid-area:big; align-items:center; text-align:center; padding:18px; }
   .home-tile-stack{ grid-area:stack; display:flex; flex-direction:column; gap:12px; }
   .home-tile-small{ flex:1; align-items:flex-start; text-align:left; padding:14px 16px; }
+  .home-tile-wide{ grid-area:wide; align-items:flex-start; text-align:left; padding:16px; }
   .home-tile-label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:5px; }
   .home-tile-value{ font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:700; color:var(--text); }
   .home-tile-unit{ font-size:11.5px; color:var(--muted); font-weight:500; }
 
   .plan-day-name{ font-family:'Oswald',sans-serif; font-size:18px; font-weight:600; text-transform:none; letter-spacing:normal; margin-bottom:4px; color:var(--text); }
+  .home-greeting{ font-family:'Fraunces',serif; font-size:22px; font-weight:500; text-align:center; color:var(--text); margin-bottom:2px; }
 
   .setrow{ display:flex; align-items:center; gap:5px; margin-bottom:7px; }
   .setrow .setnum{ color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:12px; text-align:center; width:16px; flex:0 0 16px; }
@@ -191,6 +203,7 @@
 
   .analytics-select{ max-width:220px; margin-bottom:14px; }
   .chart-wrap{ position:relative; height:200px; margin-bottom:8px; }
+  .chart-wrap.skeleton{ border-radius:10px; background:linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%); background-size:400px 100%; animation:shimmer 1.4s ease-in-out infinite; }
   .chart-title{ font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:10px; }
 
   .settings-menu{ padding:6px; }
@@ -206,6 +219,25 @@
   .bottom-nav-item svg{ width:22px; height:22px; }
   .bottom-nav-item span{ font-size:10px; font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.03em; }
   #app{ padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12151A;
+      --surface:#1B2027;
+      --surface2:#20262E;
+      --border:#2A3138;
+      --text:#E8ECEF;
+      --muted:#9099A6;
+      --ink:#F5F7FA;
+      --power:#C9A15C;
+      --strength:#5B8AA6;
+      --hyper:#8E7BC7;
+      --cond:#7A8B6F;
+      --warn:#C0554A;
+      --good:#7FA876;
+    }
+    body{ background:linear-gradient(180deg, #12151A 0%, #1A1610 100%) fixed; }
+    .star{ color:#3A4048; }
+  }
 </style>
 </head>
 <body>
@@ -393,6 +425,40 @@ function getPeriodStart(period){
   return start;
 }
 
+function lastCompletedWeekStart(){
+  const cur = getPeriodStart('week');
+  const prev = new Date(cur); prev.setDate(cur.getDate()-7);
+  return prev;
+}
+function weekKeyFor(date){ return date.toISOString().slice(0,10); }
+function isWeeklyCheckinDue(){
+  const lastWeek = lastCompletedWeekStart();
+  const key = weekKeyFor(lastWeek);
+  const done = STATE.weeklyCheckins.some(c=>c.weekKey===key);
+  const curWeekStart = getPeriodStart('week');
+  const hadSessions = STATE.sessions.some(s=>{ const d=new Date(s.date); return d>=lastWeek && d<curWeekStart; });
+  return !done && hadSessions;
+}
+function expireTestWeekIfDue(){
+  if(STATE.testWeekActive && STATE.testWeekStartDate){
+    const elapsed = Date.now() - new Date(STATE.testWeekStartDate).getTime();
+    if(elapsed >= 7*86400000) STATE.testWeekActive = false;
+  }
+}
+
+function computeStreak(){
+  if(STATE.sessions.length===0) return 0;
+  const daySet = new Set(STATE.sessions.map(s => new Date(s.date).toDateString()));
+  let streak = 0;
+  const cursor = new Date(); cursor.setHours(0,0,0,0);
+  if(!daySet.has(cursor.toDateString())) cursor.setDate(cursor.getDate()-1);
+  while(daySet.has(cursor.toDateString())){
+    streak++;
+    cursor.setDate(cursor.getDate()-1);
+  }
+  return streak;
+}
+
 function computeTrainingStats(period){
   const start = getPeriodStart(period);
   const now = new Date();
@@ -496,7 +562,7 @@ function startRestTimer(seconds, label){
 
 function defaultState(){
   return {
-    profile:{ currentWeight:106, targetWeight:100, bodyFatGoal:'', vo2Goal:50, identity:'Hybrid athlete — strength + endurance, maintain muscle during cut' },
+    profile:{ name:'', currentWeight:106, targetWeight:100, bodyFatGoal:'', vo2Goal:50, identity:'Hybrid athlete — strength + endurance, maintain muscle during cut' },
     trainingMax: {...DEFAULT_TRAINING_MAX},
     liftTypes: {...LIFT_TYPE},
     exerciseBank: JSON.parse(JSON.stringify(EXERCISE_BANK)),
@@ -509,7 +575,11 @@ function defaultState(){
     programBVersion: PROGRAM_B_VERSION,
     units: 'kg',
     sessions: [],
-    reviews: []
+    reviews: [],
+    weeklyCheckins: [],
+    testWeekActive: false,
+    testWeekStartDate: null,
+    pendingTestWeekPrompt: false
   };
 }
 
@@ -523,6 +593,11 @@ async function loadState(){
       if(!STATE.exerciseBank) STATE.exerciseBank = JSON.parse(JSON.stringify(EXERCISE_BANK));
       if(!STATE.liftTypes) STATE.liftTypes = {...LIFT_TYPE};
       if(!STATE.units) STATE.units = 'kg';
+      if(STATE.profile && STATE.profile.name === undefined) STATE.profile.name = '';
+      if(!STATE.weeklyCheckins) STATE.weeklyCheckins = [];
+      if(STATE.testWeekActive === undefined) STATE.testWeekActive = false;
+      if(STATE.testWeekStartDate === undefined) STATE.testWeekStartDate = null;
+      if(STATE.pendingTestWeekPrompt === undefined) STATE.pendingTestWeekPrompt = false;
       if(!STATE.programs){
         STATE.programs = {
           A: JSON.parse(JSON.stringify(STATE.dayTemplates)),
@@ -625,7 +700,7 @@ function schemeForLift(lift, fatigue){
 function buildLiftBlock(lift, scheme, tag, note){
   const tm = STATE.trainingMax[lift] ?? 0;
   const load = roundLoad(tm * scheme.pct);
-  let presc, title = lift, rawSets, rawReps;
+  let presc, title = lift, rawSets, rawReps, pctLabel;
   if(scheme.type === 'emom'){
     presc = `EMOM ${scheme.minutes} min — ${scheme.repsPerMin} rep/min`;
     rawSets = scheme.minutes; rawReps = scheme.repsPerMin;
@@ -635,14 +710,19 @@ function buildLiftBlock(lift, scheme, tag, note){
   } else if(scheme.type === 'complex'){
     presc = `${scheme.sets} rounds of 1+1+1`;
     rawSets = scheme.sets; rawReps = 3;
+  } else if(scheme.type === 'onermtest'){
+    presc = `Warm up thoroughly, then build in singles to a new 1-rep max`;
+    rawSets = 5; rawReps = 1;
   } else {
     presc = `${scheme.sets}×${scheme.reps}`;
     rawSets = scheme.sets; rawReps = scheme.reps;
   }
+  pctLabel = scheme.type === 'onermtest' ? null : `${Math.round(scheme.pct*100)}%`;
+  const testNote = scheme.type === 'onermtest' ? 'This is your last confident warm-up single — build beyond it in small jumps toward a new true max.' : null;
   return {
     kind:'lift', lift, schemeLabel:scheme.label, tag, title,
-    prescription: presc, pctLabel: `${Math.round(scheme.pct*100)}%`,
-    load, note: note || null, rawSets, rawReps
+    prescription: presc, pctLabel,
+    load, note: testNote || note || null, rawSets, rawReps
   };
 }
 
@@ -653,7 +733,7 @@ function buildAccessoryBlock(name, tag, note){
 function buildSupersetMemberBlock(member, tag, fatigue, supersetLabel){
   let block;
   if(member.type === 'lift'){
-    const scheme = schemeForLift(member.lift, fatigue);
+    const scheme = STATE.testWeekActive ? {label:'1RM Test', type:'onermtest', pct:0.9} : schemeForLift(member.lift, fatigue);
     block = buildLiftBlock(member.lift, scheme, tag, member.note);
   } else {
     const parsed = parseSetsReps(member.prescription);
@@ -742,6 +822,7 @@ function tagForFocus(focus){
 }
 
 function generateWorkout(input){
+  expireTestWeekIfDue();
   const dayT = STATE.dayTemplates.find(d=>d.day===Number(input.day));
   const fatigue = fatigueScore(input);
   const timeAvail = Number(input.time);
@@ -786,13 +867,13 @@ function generateWorkout(input){
     }
     // Main lift
     if(dayT.mainLift){
-      const scheme = constraints.mainSchemeOverride || schemeForLift(dayT.mainLift, fatigue);
+      const scheme = STATE.testWeekActive ? {label:'1RM Test', type:'onermtest', pct:0.9} : (constraints.mainSchemeOverride || schemeForLift(dayT.mainLift, fatigue));
       const scienceNote = dayT.notes && dayT.notes[dayT.mainLift];
       blocks.push(buildLiftBlock(dayT.mainLift, scheme, tag, scienceNote));
     }
     // Secondary lift
     if(dayT.secondaryLift && timeAvail >= 30){
-      const scheme = schemeForLift(dayT.secondaryLift, fatigue);
+      const scheme = STATE.testWeekActive ? {label:'1RM Test', type:'onermtest', pct:0.9} : schemeForLift(dayT.secondaryLift, fatigue);
       const secTag = tagForFocus(dayT.focus==='power' ? 'lowerStrength' : dayT.focus);
       const scienceNote = dayT.notes && dayT.notes[dayT.secondaryLift];
       blocks.push(buildLiftBlock(dayT.secondaryLift, scheme, secTag, scienceNote));
@@ -833,9 +914,10 @@ function generateWorkout(input){
   }
 
   const missionTitle = dayT.name;
+  const allNotes = STATE.testWeekActive ? ['1RM Test Week — main lifts today are building to a new true max instead of your normal prescribed sets. Rest fully between attempts.', ...constraints.notes] : constraints.notes;
   return {
     title: missionTitle, focusLabel: FOCUS_LABEL[dayT.focus], estimatedTime: estimateTime(blocks),
-    blocks, notes: constraints.notes, isMES:false
+    blocks, notes: allNotes, isMES:false
   };
 }
 
@@ -915,6 +997,22 @@ function computeRotationReview(sessionsInRotation, prevRotationSessions){
 
 /* ============================= RENDER ============================= */
 
+const EMPTY_ICONS = {
+  sessions: '<path d="M4 7h16v13H4z"/><path d="M4 11h16"/><path d="M8 4v5"/><path d="M16 4v5"/>',
+  chart: '<path d="M5 19V10"/><path d="M12 19V5"/><path d="M19 19v-7"/>',
+  scale: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l3 2"/>',
+  list: '<path d="M6 6h13"/><path d="M6 12h13"/><path d="M6 18h13"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/>'
+};
+function emptyState(iconKey, title, subtitle){
+  return el(`
+    <div class="empty-state">
+      <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${EMPTY_ICONS[iconKey]||EMPTY_ICONS.list}</svg>
+      <div class="empty-title">${title}</div>
+      ${subtitle ? `<div class="empty-subtitle">${subtitle}</div>` : ''}
+    </div>
+  `);
+}
+
 function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
 function tagClass(tag){ return {power:'tag-power',strength:'tag-strength',hyper:'tag-hyper',cond:'tag-cond',optional:'tag-optional'}[tag] || 'tag-strength'; }
 function tagColor(tag){ return {power:'var(--power)',strength:'var(--strength)',hyper:'var(--hyper)',cond:'var(--cond)',optional:'var(--muted)'}[tag] || 'var(--strength)'; }
@@ -945,7 +1043,7 @@ function render(){
         </svg>
         <h1>Adaptive Athlete</h1>
       </div>
-      <div id="tabContent"></div>
+      <div id="tabContent" class="fade-in"></div>
       <div class="bottom-nav" id="bottomNav"></div>
     </div>
   `));
@@ -1093,6 +1191,7 @@ function renderProfile(root){
   const card = el(`
     <div class="card">
       <h2>Athlete Profile</h2>
+      <div class="field"><label>Name</label><input id="pf-name" type="text" value="${p.name||''}" placeholder="e.g. Mike"></div>
       <div class="row">
         <div class="field"><label>Current weight (${weightUnitLabel()})</label><input id="pf-cw" type="number" step="0.1" value="${toDisplayWeight(p.currentWeight)}"></div>
         <div class="field"><label>Target weight (${weightUnitLabel()})</label><input id="pf-tw" type="number" step="0.1" value="${toDisplayWeight(p.targetWeight)}"></div>
@@ -1106,6 +1205,7 @@ function renderProfile(root){
   root.appendChild(card);
   card.querySelector('#pf-save').onclick = async ()=>{
     STATE.profile = {
+      name: card.querySelector('#pf-name').value,
       currentWeight: fromDisplayWeight(Number(card.querySelector('#pf-cw').value)),
       targetWeight: fromDisplayWeight(Number(card.querySelector('#pf-tw').value)),
       bodyFatGoal: card.querySelector('#pf-bf').value,
@@ -1135,7 +1235,7 @@ function renderProfile(root){
       progressCard.appendChild(el(`<div class="footnote" style="margin-top:8px;">Since your first logged weigh-in (${first.date.toLocaleDateString()}): ${trendDelta<=0?'↓':'↑'} ${toDisplayWeight(Math.abs(trendDelta))} ${weightUnitLabel()}</div>`));
     }
   } else {
-    progressCard.appendChild(el(`<div class="empty">No bodyweight logged yet — enter it on the logging screen after a session to start tracking progress toward your target.</div>`));
+    progressCard.appendChild(emptyState('scale', 'No bodyweight logged yet', 'Enter it on the logging screen after a session to start tracking progress toward your target.'));
   }
   if(p.bodyFatGoal){
     progressCard.appendChild(el(`<div class="footnote" style="margin-top:8px;">Body fat goal: ${p.bodyFatGoal} — not currently measured by any logged metric, so no trend to show here.</div>`));
@@ -1340,6 +1440,13 @@ function dayShortDescription(d){
   return text;
 }
 
+function greetingWord(){
+  const h = new Date().getHours();
+  if(h < 12) return 'Good morning';
+  if(h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
 function renderHome(root){
   const weekStats = computeTrainingStats('week');
   const periodStats = computeTrainingStats(HOME_PERIOD);
@@ -1347,7 +1454,65 @@ function renderHome(root){
   const nextDayNum = suggestedNextDay();
   const nextDayT = STATE.dayTemplates.find(d=>d.day===nextDayNum);
 
+  if(STATE.profile.name){
+    root.appendChild(el(`<div class="home-greeting">${greetingWord()}, ${STATE.profile.name}</div>`));
+  }
   root.appendChild(el(`<div class="hero-quote" style="margin-bottom:10px;">"${todaysQuote()}"</div>`));
+
+  if(STATE.pendingTestWeekPrompt){
+    const promptCard = el(`
+      <div class="card" style="border-color:var(--power);">
+        <h2>1RM Test Week?</h2>
+        <div class="footnote" style="margin-bottom:12px;">It's been 8 weekly check-ins. Want to spend this week retesting your true 1-rep maxes instead of your normal prescribed sets? Main lifts will build to a new single each session.</div>
+        <div class="row">
+          <button id="test-week-yes">Yes, test this week</button>
+          <button id="test-week-no" class="ghost">Not now</button>
+        </div>
+      </div>
+    `);
+    promptCard.querySelector('#test-week-yes').onclick = async ()=>{
+      STATE.testWeekActive = true;
+      STATE.testWeekStartDate = new Date().toISOString();
+      STATE.pendingTestWeekPrompt = false;
+      await saveState(); render();
+    };
+    promptCard.querySelector('#test-week-no').onclick = async ()=>{
+      STATE.pendingTestWeekPrompt = false;
+      await saveState(); render();
+    };
+    root.appendChild(promptCard);
+  } else if(STATE.testWeekActive){
+    root.appendChild(el(`<div class="notice">1RM Test Week is active — main lifts will prescribe a build to a new max instead of normal sets, for the next few sessions.</div>`));
+  } else if(isWeeklyCheckinDue()){
+    const checkinCard = el(`
+      <div class="card">
+        <h2>Weekly Check-in</h2>
+        <div class="footnote" style="margin-bottom:12px;">How did last week feel overall? If your average RPE came in under 7, the plan will add 2.5${weightUnitLabel()} to every lift to keep things progressing.</div>
+        <div class="row">
+          <div class="field"><label>Overall fatigue (1–10)</label><input id="checkin-fatigue" type="number" min="1" max="10" value="5"></div>
+          <div class="field"><label>Average RPE (1–10)</label><input id="checkin-rpe" type="number" min="1" max="10" step="0.5" value="7"></div>
+        </div>
+        <button id="checkin-submit">Submit check-in</button>
+      </div>
+    `);
+    checkinCard.querySelector('#checkin-submit').onclick = async ()=>{
+      const fatigue = Number(checkinCard.querySelector('#checkin-fatigue').value);
+      const rpe = Number(checkinCard.querySelector('#checkin-rpe').value);
+      const bump = rpe < 7;
+      if(bump){
+        Object.keys(STATE.trainingMax).forEach(lift=>{
+          STATE.trainingMax[lift] = roundLoad(STATE.trainingMax[lift] + 2.5);
+        });
+      }
+      const weekKey = weekKeyFor(lastCompletedWeekStart());
+      STATE.weeklyCheckins.push({ weekKey, fatigue, rpe, bumped: bump, date: new Date().toISOString() });
+      if(STATE.weeklyCheckins.length % 8 === 0) STATE.pendingTestWeekPrompt = true;
+      await saveState();
+      alert(bump ? 'RPE under 7 — added 2.5' + weightUnitLabel() + ' to every lift.' : 'RPE 7 or above — holding training maxes steady this week.');
+      render();
+    };
+    root.appendChild(checkinCard);
+  }
 
   const chipRow = el(`
     <div class="chipset" style="justify-content:center; margin-bottom:12px;">
@@ -1382,6 +1547,10 @@ function renderHome(root){
           <div class="home-tile-value">${periodStats.cardioMinutes} <span class="home-tile-unit">min</span></div>
         </div>
       </div>
+      <div class="home-tile home-tile-wide">
+        <div class="home-tile-label">Daily streak</div>
+        <div class="home-tile-value">🔥 ${computeStreak()} <span class="home-tile-unit">day${computeStreak()===1?'':'s'}</span></div>
+      </div>
     </div>
   `);
   root.appendChild(grid);
@@ -1414,11 +1583,11 @@ function renderToday(root){
     root.appendChild(renderReviewCard(LAST_REVIEW_TO_SHOW));
   }
   if(LAST_TM_SUGGESTIONS.length){
-    const card = el(`<div class="card"><h2>Training Max Suggestions</h2><div class="footnote" style="margin-bottom:10px;">Your last 3 logged sessions on these lifts have all exceeded the current training max — the plan can adapt to match.</div></div>`);
+    const card = el(`<div class="card"><h2>Training Max Suggestions</h2><div class="footnote" style="margin-bottom:10px;">${LAST_TM_SUGGESTIONS.some(s=>s.tested) ? 'Based on the new singles you tested this week.' : 'Your last 3 logged sessions on these lifts have all exceeded the current training max — the plan can adapt to match.'}</div></div>`);
     LAST_TM_SUGGESTIONS.forEach((sug, idx)=>{
       const row = el(`
         <div class="review-stat">
-          <span>${sug.lift}: ${toDisplayWeight(sug.currentTM)} → ${toDisplayWeight(sug.newTM)} ${weightUnitLabel()}</span>
+          <span>${sug.lift}: ${toDisplayWeight(sug.currentTM)} → ${toDisplayWeight(sug.newTM)} ${weightUnitLabel()}${sug.tested ? ' <span style="color:var(--good); font-size:11px;">(tested)</span>' : ''}</span>
         </div>
       `);
       const actions = el(`<div class="row" style="margin-top:6px; margin-bottom:10px;"></div>`);
@@ -1778,6 +1947,26 @@ function computeTrainingMaxSuggestions(){
   return suggestions;
 }
 
+function computeTestWeekMaxSuggestions(session){
+  const suggestions = [];
+  (session.log?.entries||[]).forEach(e=>{
+    if(e.kind!=='lift' || !e.lift) return;
+    if(STATE.trainingMax[e.lift]===undefined) return;
+    let heaviestSingle = 0;
+    (e.sets||[]).forEach(set=>{
+      const w = Number(set.weight), r = Number(set.reps);
+      if(w>0 && r>0 && r<=2 && w>heaviestSingle) heaviestSingle = w;
+    });
+    if(heaviestSingle > 0){
+      const currentTM = STATE.trainingMax[e.lift];
+      if(heaviestSingle > currentTM){
+        suggestions.push({ lift:e.lift, currentTM, newTM: roundLoad(heaviestSingle), tested:true });
+      }
+    }
+  });
+  return suggestions;
+}
+
 async function commitSession(){
   const session = {
     id: Date.now(),
@@ -1796,7 +1985,13 @@ async function commitSession(){
     STATE.reviews.push(review);
     reviewToShow = review;
   }
-  LAST_TM_SUGGESTIONS = computeTrainingMaxSuggestions();
+  if(STATE.testWeekActive){
+    const testSuggestions = computeTestWeekMaxSuggestions(session);
+    const others = LAST_TM_SUGGESTIONS.filter(s => !testSuggestions.some(t=>t.lift===s.lift));
+    LAST_TM_SUGGESTIONS = [...testSuggestions, ...others];
+  } else {
+    LAST_TM_SUGGESTIONS = computeTrainingMaxSuggestions();
+  }
   await saveState();
   TODAY_WORKOUT = null; LOG_DRAFT = null; TODAY_INPUT = null;
   LAST_REVIEW_TO_SHOW = reviewToShow;
@@ -1823,11 +2018,121 @@ function renderReviewCard(review){
 }
 
 /* ---- History ---- */
+function computeWeekRecapStats(weekStart){
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate()+7);
+  const sessions = STATE.sessions.filter(s=>{ const d=new Date(s.date); return d>=weekStart && d<weekEnd; });
+  const daysTrained = new Set(sessions.map(s=>new Date(s.date).toDateString())).size;
+  let weightLifted=0, cardioMinutes=0;
+  sessions.forEach(s=>{
+    (s.log?.entries||[]).forEach(e=>{
+      if(e.kind==='lift'){ (e.sets||[]).forEach(set=>{ const w=Number(set.weight), r=Number(set.reps); if(w>0&&r>0) weightLifted+=w*r; }); }
+      else if(e.kind==='conditioning'){ const dur=Number(e.actualDuration); if(dur>0) cardioMinutes+=dur; }
+    });
+    (s.log?.extras||[]).forEach(ex=>{ const w=Number(ex.weight), r=Number(ex.reps), sets=Number(ex.sets); if(w>0&&r>0&&sets>0) weightLifted+=w*r*sets; });
+  });
+  return { daysTrained, weightLifted:Math.round(weightLifted), cardioMinutes:Math.round(cardioMinutes), sessionCount:sessions.length };
+}
+
+function canvasRoundRect(ctx,x,y,w,h,r,fill){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+function canvasWrapText(ctx,text,x,y,maxWidth,lineHeight){
+  const words = text.split(' ');
+  let line = '', curY = y;
+  words.forEach(word=>{
+    const test = line + word + ' ';
+    if(ctx.measureText(test).width > maxWidth && line){
+      ctx.fillText(line.trim(), x, curY);
+      line = word + ' ';
+      curY += lineHeight;
+    } else {
+      line = test;
+    }
+  });
+  ctx.fillText(line.trim(), x, curY);
+}
+
+function generateRecapCanvas(weekStart){
+  const stats = computeWeekRecapStats(weekStart);
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate()+6);
+  const canvas = document.createElement('canvas');
+  canvas.width = 800; canvas.height = 1000;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0,0,0,1000);
+  grad.addColorStop(0,'#DCEBF7'); grad.addColorStop(1,'#F3EEE3');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,800,1000);
+
+  canvasRoundRect(ctx,300,124,200,16,8,'#B8863A');
+  canvasRoundRect(ctx,270,99,20,66,8,'#B8863A');
+  canvasRoundRect(ctx,510,99,20,66,8,'#B8863A');
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '600 30px Georgia, serif';
+  ctx.fillText('ADAPTIVE ATHLETE', 400, 205);
+
+  ctx.font = '500 22px Arial, sans-serif';
+  ctx.fillStyle = '#64748B';
+  ctx.fillText(`Week of ${weekStart.toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${weekEnd.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`, 400, 245);
+
+  function drawStat(y,label,value){
+    ctx.font = '700 66px "Courier New", monospace';
+    ctx.fillStyle = '#1E293B';
+    ctx.fillText(value, 400, y);
+    ctx.font = '600 19px Arial, sans-serif';
+    ctx.fillStyle = '#64748B';
+    ctx.fillText(label.toUpperCase(), 400, y+32);
+  }
+  drawStat(390, 'Days Trained', `${stats.daysTrained}/7`);
+  drawStat(530, 'Weight Lifted', `${formatCompact(toDisplayWeight(stats.weightLifted))} ${weightUnitLabel()}`);
+  drawStat(670, 'Cardio Minutes', `${stats.cardioMinutes} min`);
+
+  ctx.font = 'italic 500 24px Georgia, serif';
+  ctx.fillStyle = '#1E293B';
+  canvasWrapText(ctx, `"${todaysQuote()}"`, 400, 850, 600, 32);
+
+  ctx.font = '500 15px Arial, sans-serif';
+  ctx.fillStyle = '#64748B';
+  ctx.fillText(`${stats.sessionCount} session${stats.sessionCount===1?'':'s'} logged this week`, 400, 950);
+
+  return canvas;
+}
+
+function downloadWeeklyRecap(){
+  const canvas = generateRecapCanvas(lastCompletedWeekStart());
+  canvas.toBlob(blob=>{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `adaptive-athlete-recap-${weekKeyFor(lastCompletedWeekStart())}.png`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+}
+
 function renderHistory(root){
   if(SELECTED_SESSION_ID !== null){
     renderSessionDetail(root);
     return;
   }
+
+  const recapCard = el(`
+    <div class="card">
+      <h2>Weekly Recap</h2>
+      <div class="footnote" style="margin-bottom:10px;">A shareable snapshot of last week's training — days trained, weight lifted, cardio minutes.</div>
+      <button class="secondary" id="recap-btn">Download Weekly Recap</button>
+    </div>
+  `);
+  recapCard.querySelector('#recap-btn').onclick = downloadWeeklyRecap;
+  root.appendChild(recapCard);
 
   if(STATE.reviews.length){
     const revCard = el(`<div class="card"><h2>Rotation Reviews</h2></div>`);
@@ -1836,7 +2141,7 @@ function renderHistory(root){
   }
   const card = el(`<div class="card"><h2>Session Log</h2></div>`);
   if(STATE.sessions.length===0){
-    card.appendChild(el(`<div class="empty">No sessions logged yet. Generate and log today's mission to start building history.</div>`));
+    card.appendChild(emptyState('sessions', 'No sessions logged yet', 'Generate and log today\'s mission to start building your training history.'));
   } else {
     const table = el(`<table><thead><tr><th>Date</th><th>Day</th><th>Mission</th><th>Difficulty</th></tr></thead><tbody></tbody></table>`);
     const tbody = table.querySelector('tbody');
@@ -1898,20 +2203,44 @@ function renderSessionDetail(root){
 }
 
 /* ---- Analytics ---- */
-const CHART_COLORS = { power:'#B8863A', strength:'#3B6E91', hyper:'#7C5CBF', cond:'#4F7A52', warn:'#C0392B', good:'#2E9E45', muted:'#64748B', border:'#E1E8EF', text:'#1E293B' };
+const CHART_COLORS_LIGHT = { power:'#B8863A', strength:'#3B6E91', hyper:'#7C5CBF', cond:'#4F7A52', warn:'#C0392B', good:'#2E9E45', muted:'#64748B', border:'#E1E8EF', text:'#1E293B' };
+const CHART_COLORS_DARK = { power:'#C9A15C', strength:'#5B8AA6', hyper:'#8E7BC7', cond:'#7A8B6F', warn:'#C0554A', good:'#7FA876', muted:'#9099A6', border:'#2A3138', text:'#E8ECEF' };
+function getChartColors(){
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return prefersDark ? CHART_COLORS_DARK : CHART_COLORS_LIGHT;
+}
+if(window.matchMedia){
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{ if(ACTIVE_TAB==='analytics') render(); });
+}
 
 function chartBaseOptions(extra){
   return Object.assign({
     responsive:true, maintainAspectRatio:false,
-    plugins:{ legend:{ labels:{ color:CHART_COLORS.muted, font:{family:'Inter', size:11} } } },
+    plugins:{ legend:{ labels:{ color:getChartColors().muted, font:{family:'Inter', size:11} } } },
     scales:{
-      x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ color:CHART_COLORS.border } },
-      y:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ color:CHART_COLORS.border } }
+      x:{ ticks:{ color:getChartColors().muted, font:{size:10} }, grid:{ color:getChartColors().border } },
+      y:{ ticks:{ color:getChartColors().muted, font:{size:10} }, grid:{ color:getChartColors().border } }
     }
   }, extra||{});
 }
 
 function renderAnalytics(root){
+  if(typeof Chart === 'undefined'){
+    root.appendChild(el(`
+      <div class="card">
+        <div class="chart-title">Loading charts…</div>
+        <div class="chart-wrap skeleton"></div>
+      </div>
+    `));
+    root.appendChild(el(`
+      <div class="card">
+        <div class="chart-title">Loading charts…</div>
+        <div class="chart-wrap skeleton"></div>
+      </div>
+    `));
+    setTimeout(()=>{ if(ACTIVE_TAB==='analytics') render(); }, 250);
+    return;
+  }
   // Days trained per week — last 8 weeks
   const now = new Date();
   const weekLabels = [], weekCounts = [];
@@ -1934,8 +2263,8 @@ function renderAnalytics(root){
   root.appendChild(daysCard);
   new Chart(daysCard.querySelector('#chart-days'), {
     type:'bar',
-    data:{ labels:weekLabels, datasets:[{ label:'Days trained', data:weekCounts, backgroundColor:CHART_COLORS.power, borderRadius:4 }] },
-    options: chartBaseOptions({ scales:{ y:{ beginAtZero:true, max:7, ticks:{ color:CHART_COLORS.muted, stepSize:1 }, grid:{ color:CHART_COLORS.border } }, x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ display:false } } } })
+    data:{ labels:weekLabels, datasets:[{ label:'Days trained', data:weekCounts, backgroundColor:getChartColors().power, borderRadius:4 }] },
+    options: chartBaseOptions({ scales:{ y:{ beginAtZero:true, max:7, ticks:{ color:getChartColors().muted, stepSize:1 }, grid:{ color:getChartColors().border } }, x:{ ticks:{ color:getChartColors().muted, font:{size:10} }, grid:{ display:false } } } })
   });
 
   // Subjective trend across all logged sessions
@@ -1954,11 +2283,11 @@ function renderAnalytics(root){
     new Chart(subjCard.querySelector('#chart-subjective'), {
       type:'line',
       data:{ labels, datasets:[
-        { label:'Energy', data:energyData, borderColor:CHART_COLORS.power, backgroundColor:'transparent', tension:0.3 },
-        { label:'Enjoyment', data:enjoyData, borderColor:CHART_COLORS.good, backgroundColor:'transparent', tension:0.3 },
-        { label:'Difficulty', data:diffData, borderColor:CHART_COLORS.warn, backgroundColor:'transparent', tension:0.3 }
+        { label:'Energy', data:energyData, borderColor:getChartColors().power, backgroundColor:'transparent', tension:0.3 },
+        { label:'Enjoyment', data:enjoyData, borderColor:getChartColors().good, backgroundColor:'transparent', tension:0.3 },
+        { label:'Difficulty', data:diffData, borderColor:getChartColors().warn, backgroundColor:'transparent', tension:0.3 }
       ]},
-      options: chartBaseOptions({ scales:{ y:{ min:0, max:5, ticks:{ color:CHART_COLORS.muted, stepSize:1 }, grid:{ color:CHART_COLORS.border } }, x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ display:false } } } })
+      options: chartBaseOptions({ scales:{ y:{ min:0, max:5, ticks:{ color:getChartColors().muted, stepSize:1 }, grid:{ color:getChartColors().border } }, x:{ ticks:{ color:getChartColors().muted, font:{size:10} }, grid:{ display:false } } } })
     });
   }
 
@@ -1991,7 +2320,7 @@ function renderAnalytics(root){
       if(bestE1rm>0) points.push({ date:new Date(s.date), e1rm: toDisplayWeight(bestE1rm), volume: toDisplayWeight(volume), avgRpe: rpeCount? +(rpeSum/rpeCount).toFixed(1) : null });
     });
     if(points.length===0){
-      container.appendChild(el(`<div class="empty">No logged sets for ${lift} yet.</div>`));
+      container.appendChild(emptyState('chart', `No logged sets for ${lift} yet`, 'Log a session with this lift to start seeing your e1RM, volume, and RPE trends here.'));
       return;
     }
     const labels = points.map(p=>p.date.toLocaleDateString(undefined,{month:'short',day:'numeric'}));
@@ -2000,7 +2329,7 @@ function renderAnalytics(root){
     container.appendChild(e1rmWrap);
     new Chart(container.querySelector('#chart-e1rm'), {
       type:'line',
-      data:{ labels, datasets:[{ label:'Est. 1RM', data:points.map(p=>p.e1rm), borderColor:CHART_COLORS.strength, backgroundColor:'transparent', tension:0.3 }] },
+      data:{ labels, datasets:[{ label:'Est. 1RM', data:points.map(p=>p.e1rm), borderColor:getChartColors().strength, backgroundColor:'transparent', tension:0.3 }] },
       options: chartBaseOptions({ plugins:{ legend:{ display:false } } })
     });
 
@@ -2008,7 +2337,7 @@ function renderAnalytics(root){
     container.appendChild(volWrap);
     new Chart(container.querySelector('#chart-volume'), {
       type:'bar',
-      data:{ labels, datasets:[{ label:'Volume', data:points.map(p=>p.volume), backgroundColor:CHART_COLORS.hyper, borderRadius:4 }] },
+      data:{ labels, datasets:[{ label:'Volume', data:points.map(p=>p.volume), backgroundColor:getChartColors().hyper, borderRadius:4 }] },
       options: chartBaseOptions({ plugins:{ legend:{ display:false } } })
     });
 
@@ -2017,8 +2346,8 @@ function renderAnalytics(root){
       container.appendChild(rpeWrap);
       new Chart(container.querySelector('#chart-rpe'), {
         type:'line',
-        data:{ labels, datasets:[{ label:'Avg RPE', data:points.map(p=>p.avgRpe), borderColor:CHART_COLORS.power, backgroundColor:'transparent', tension:0.3, spanGaps:true }] },
-        options: chartBaseOptions({ plugins:{ legend:{ display:false } }, scales:{ y:{ min:0, max:10, ticks:{ color:CHART_COLORS.muted }, grid:{ color:CHART_COLORS.border } }, x:{ ticks:{ color:CHART_COLORS.muted, font:{size:10} }, grid:{ display:false } } } })
+        data:{ labels, datasets:[{ label:'Avg RPE', data:points.map(p=>p.avgRpe), borderColor:getChartColors().power, backgroundColor:'transparent', tension:0.3, spanGaps:true }] },
+        options: chartBaseOptions({ plugins:{ legend:{ display:false } }, scales:{ y:{ min:0, max:10, ticks:{ color:getChartColors().muted }, grid:{ color:getChartColors().border } }, x:{ ticks:{ color:getChartColors().muted, font:{size:10} }, grid:{ display:false } } } })
       });
     }
   }
